@@ -12,7 +12,7 @@ web app that Yasin and his two brothers each use with their own account and thei
 ## Commands
 ```
 npm install
-npm run dev       # http://localhost:5173
+npm run dev       # http://localhost:5173/detour/  (base path for GitHub Pages)
 npm run build     # type-checks (tsc), then outputs dist/
 npm run test      # vitest: derive, elo, backup round-trip
 npm run typecheck
@@ -28,13 +28,13 @@ npm run preview
 | `src/map/` | `geo.ts` (load/lookups), `render.ts` (canvas draw/resize), `hit.ts`, `panel.ts` (side panel, legend, search), `viewbar.ts`, `mapState.ts` |
 | `src/views/` | One file per tab: places, log, trips, rank, stats, settings (each has its modal) |
 | `src/ui/` | modal, toast, status, tabs, tagPicker, radar |
-| `tests/` | Vitest tests |
+| `tests/` | Vitest tests. `tests/fixtures/sample-backup.json` is synthetic data in the backup format |
 | `src/style.css` | All styles (CSS variables, light + dark) |
 | `index.html` | Markup shell: header/nav, one `<section class="view">` per tab, modal, toast |
 | `public/data/a0.topo.json` | Countries (Natural Earth 50m, simplified). Props: `n` name, `c` ADM0_A3, `ct` continent, `s` 1 if sovereign |
 | `public/data/a1.topo.json` | States/provinces (Natural Earth 10m admin-1, simplified 3%). Props: `n` name, `c` ADM0_A3, `k` region key |
 | `public/data/cities.json` | 3,119 searchable cities: `[name, ADM0_A3, admin1Name, lon, lat, pop]`, pop >= 100k or capital |
-| `data-import/*.json` | Yasin's real data exported from the artifact. Import via Settings > Restore |
+| `data-import/*.json` | Yasin's real data. **Local only, gitignored, never commit** (repo is public). Import via Settings > Restore |
 | `reference/artifact-v8-single-file.html` | The last published artifact, everything inlined. Reference only |
 | `supabase/migrations/0001_init.sql` | Target database schema with row-level security (Phase 2) |
 | `supabase/later/0002_sharing.sql` | Optional brother-to-brother map sharing (Phase 5) |
