@@ -13,14 +13,22 @@ web app that Yasin and his two brothers each use with their own account and thei
 ```
 npm install
 npm run dev       # http://localhost:5173
-npm run build     # outputs dist/
+npm run build     # type-checks (tsc), then outputs dist/
+npm run test      # vitest: derive, elo, backup round-trip
+npm run typecheck
 npm run preview
 ```
 
 ## Where things are
 | Path | What |
 |---|---|
-| `src/main.js` | The whole app today: one vanilla-JS IIFE ported as-is from the artifact |
+| `src/main.ts` | Boot: load saved state, load map data, wire redraw-on-change |
+| `src/types.ts`, `src/constants.ts` | Place/Experience/Trip/Marks/Settings types (match LEGACY-FORMAT.md), tiers, categories |
+| `src/state/` | `state.ts` (S, D, `changed()`, upsert), `store.ts` (Store interface), `localStore.ts`, `derive.ts` (pure), `elo.ts`, `backup.ts` |
+| `src/map/` | `geo.ts` (load/lookups), `render.ts` (canvas draw/resize), `hit.ts`, `panel.ts` (side panel, legend, search), `viewbar.ts`, `mapState.ts` |
+| `src/views/` | One file per tab: places, log, trips, rank, stats, settings (each has its modal) |
+| `src/ui/` | modal, toast, status, tabs, tagPicker, radar |
+| `tests/` | Vitest tests |
 | `src/style.css` | All styles (CSS variables, light + dark) |
 | `index.html` | Markup shell: header/nav, one `<section class="view">` per tab, modal, toast |
 | `public/data/a0.topo.json` | Countries (Natural Earth 50m, simplified). Props: `n` name, `c` ADM0_A3, `ct` continent, `s` 1 if sovereign |
@@ -35,13 +43,14 @@ npm run preview
 | `docs/LEGACY-FORMAT.md` | The backup JSON format. This is the import contract, keep it working |
 | `scripts/` | How the map data was built, to regenerate or change detail level |
 
-## App structure today (src/main.js)
+## App structure today (TypeScript modules, rendering with lit-html)
 Tabs: Map, Places, Log (experiences), Trips, Rank (head-to-head Elo), Stats, Settings.
 - `S` is the whole state: `{places, exps, trips, marks, cfg}`. See `docs/LEGACY-FORMAT.md`.
-- `Store`: persistence. In the artifact it used the platform db; standalone it falls back to
-  `localStorage` key `detour.v1` ("Local mode" in the header). Phase 2 replaces it with Supabase.
-- `derive()` builds `D = {cty, reg, cReg}`: best tier per country and per region from places +
-  manual marks, plus count of visited regions per country. Called by `changed()` after every edit.
+- `Store` (`src/state/store.ts`): persistence interface (`load`, `put`, `delete`, `flush`, `subscribe`).
+  `LocalStore` keeps everything in `localStorage` key `detour.v1` ("Local mode" in the header).
+  Phase 2 adds a `SupabaseStore` implementing the same interface; views never touch storage.
+- `computeDerived()` (pure, `state/derive.ts`) builds `D = {cty, reg, cReg}`: best tier per country and per region from places +
+  manual marks, plus count of visited regions per country. `changed()` re-derives, then runs the `onChange` listeners (map redraw + active tab).
 - `Map_`: canvas map (d3 Natural Earth projection + d3-zoom). Panel on the right for marking.
 - Tiers, in rank order: `layover`(1) `day`(2) `stay`(3) `live`(4); `want` is separate (wishlist).
 
@@ -73,8 +82,8 @@ Tabs: Map, Places, Log (experiences), Trips, Rank (head-to-head Elo), Stats, Set
    modal is fine now.
 
 ## Conventions
-- Escape every user string before it touches `innerHTML` (`esc()` today). Phase 1 should move
-  rendering to something that escapes by default.
+- Render with lit-html `html\`\`` templates: interpolated values are escaped automatically. Never build HTML
+  strings or assign `innerHTML`. Bind form values with `.value=${live(x)}` (property, not attribute).
 - Dates are `YYYY-MM-DD` strings; render with `fmtDate` (noon local to dodge timezone shifts).
 - Countries count denominator is 204 (Natural Earth sovereign + country types, includes some
   disputed). If Yasin wants UN-193, add an explicit list instead of changing the data.
