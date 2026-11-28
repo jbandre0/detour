@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detour</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,500&display=swap" rel="stylesheet">
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 26c6 0 4-8 9-8s3 8 9 8M5 26l0 0"/><circle cx="25" cy="8" r="3.2" style="stroke:var(--accent);fill:var(--accent)"/><path d="M25 11.5v6" style="stroke:var(--accent)"/></svg>Detour</div>
+  <nav id="nav"></nav>
+  <div id="status"></div>
+</header>
+<main>
+  <section class="view" id="v-map">
+    <div id="mapbox"><canvas id="map"></canvas></div>
+    <div id="tip"></div>
+    <div class="float" id="msearch"><input type="search" id="msq" placeholder="Find a country or state/province…" autocomplete="off"><div id="sugg"></div></div>
+    <div class="float" id="vbar"></div>
+    <div class="float" id="legend"></div>
+    <div class="float" id="panel"></div>
+  </section>
+  <section class="view" id="v-places"><div class="wrap" id="c-places"></div></section>
+  <section class="view" id="v-log"><div class="wrap" id="c-log"></div></section>
+  <section class="view" id="v-trips"><div class="wrap" id="c-trips"></div></section>
+  <section class="view" id="v-rank"><div class="wrap" id="c-rank"></div></section>
+  <section class="view" id="v-stats"><div class="wrap" id="c-stats"></div></section>
+  <section class="view" id="v-config"><div class="wrap" id="c-config"></div></section>
+</main>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

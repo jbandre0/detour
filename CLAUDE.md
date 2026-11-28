@@ -1,0 +1,81 @@
+# Detour
+
+Personal travel tracker. Started as a single-file claude.ai artifact; this repo is its move to a real
+web app that Yasin and his two brothers each use with their own account and their own data.
+
+## How Yasin works (read first)
+- Before building anything non-trivial, show a short plan (what changes, which files, risks) and
+  WAIT for approval. One phase at a time, sign-off between phases. See `docs/PLAN.md`.
+- When a phase is done: say what changed, how to test it, and what is next. No long recaps.
+- Flag when a bigger model or higher effort would materially change the result.
+
+## Commands
+```
+npm install
+npm run dev       # http://localhost:5173
+npm run build     # outputs dist/
+npm run preview
+```
+
+## Where things are
+| Path | What |
+|---|---|
+| `src/main.js` | The whole app today: one vanilla-JS IIFE ported as-is from the artifact |
+| `src/style.css` | All styles (CSS variables, light + dark) |
+| `index.html` | Markup shell: header/nav, one `<section class="view">` per tab, modal, toast |
+| `public/data/a0.topo.json` | Countries (Natural Earth 50m, simplified). Props: `n` name, `c` ADM0_A3, `ct` continent, `s` 1 if sovereign |
+| `public/data/a1.topo.json` | States/provinces (Natural Earth 10m admin-1, simplified 3%). Props: `n` name, `c` ADM0_A3, `k` region key |
+| `public/data/cities.json` | 3,119 searchable cities: `[name, ADM0_A3, admin1Name, lon, lat, pop]`, pop >= 100k or capital |
+| `data-import/*.json` | Yasin's real data exported from the artifact. Import via Settings > Restore |
+| `reference/artifact-v8-single-file.html` | The last published artifact, everything inlined. Reference only |
+| `supabase/migrations/0001_init.sql` | Target database schema with row-level security (Phase 2) |
+| `supabase/later/0002_sharing.sql` | Optional brother-to-brother map sharing (Phase 5) |
+| `docs/PLAN.md` | Phases, scope, model recommendations |
+| `docs/PROMPTS.md` | Paste-ready prompts for each phase |
+| `docs/LEGACY-FORMAT.md` | The backup JSON format. This is the import contract, keep it working |
+| `scripts/` | How the map data was built, to regenerate or change detail level |
+
+## App structure today (src/main.js)
+Tabs: Map, Places, Log (experiences), Trips, Rank (head-to-head Elo), Stats, Settings.
+- `S` is the whole state: `{places, exps, trips, marks, cfg}`. See `docs/LEGACY-FORMAT.md`.
+- `Store`: persistence. In the artifact it used the platform db; standalone it falls back to
+  `localStorage` key `detour.v1` ("Local mode" in the header). Phase 2 replaces it with Supabase.
+- `derive()` builds `D = {cty, reg, cReg}`: best tier per country and per region from places +
+  manual marks, plus count of visited regions per country. Called by `changed()` after every edit.
+- `Map_`: canvas map (d3 Natural Earth projection + d3-zoom). Panel on the right for marking.
+- Tiers, in rank order: `layover`(1) `day`(2) `stay`(3) `live`(4); `want` is separate (wishlist).
+
+## Map: things that must keep working
+- Region key scheme: `iso_3166_2` when it is a real code (e.g. `SE-AB`, `US-ID`), else
+  `ADM0_A3 + ':' + name`. Countries are keyed by ADM0_A3 (`SWE`, not `SE`). Saved marks and places
+  reference these keys, so never change the scheme without a migration.
+- Canvas, not SVG: ~4,600 region paths. `Path2D` objects are built once per resize in projected
+  coordinates, then drawn under `ctx.setTransform(dpr*k, ...)`. Hit-testing uses `isPointInPath`
+  with an identity transform and `t.invert()`ed coords, bbox-culled first.
+- Regions are drawn at zoom k >= 2.6 and hit-tested at k >= 2.2. Labels are screen-space.
+- View bar: **Regions** view shades regions by their own tier; a country with any visit only gets the
+  faint `--partial` tint. **Countries** view shades whole countries by best tier. Tier chips filter
+  both views and the pins. View choice is saved in localStorage `detour.view`.
+- A country-level mark (e.g. Sweden = live) must NOT paint every region in Regions view. This was a
+  real complaint: it hid which regions were actually visited.
+
+## Bugs already hit (do not reintroduce)
+1. Natural Earth has features with null geometry and null names. Filtered/defaulted in `Map_.load`.
+2. The artifact db returned frozen objects, so mutating marks threw silently and clicks "did
+   nothing". Rule: treat remote data as immutable, copy before editing.
+3. Remote snapshots arriving late overwrote newer local edits. Rule: last-write-wins by timestamp
+   (`updated_at` in Supabase), optimistic local update, ignore older echoes.
+4. External script/data URLs failed inside the artifact sandbox. Irrelevant now, but do not assume
+   the old single-file constraints still apply: use npm deps and `public/data`.
+5. `months` can be decimal (`"4.5"`) and numeric fields were stored as strings (`nights: ""`,
+   `years: "0"`). Normalize on import; store numbers in the DB.
+6. Delete actions use a "tap again to confirm" pattern because `confirm()` was blocked. A real
+   modal is fine now.
+
+## Conventions
+- Escape every user string before it touches `innerHTML` (`esc()` today). Phase 1 should move
+  rendering to something that escapes by default.
+- Dates are `YYYY-MM-DD` strings; render with `fmtDate` (noon local to dodge timezone shifts).
+- Countries count denominator is 204 (Natural Earth sovereign + country types, includes some
+  disputed). If Yasin wants UN-193, add an explicit list instead of changing the data.
+- Never commit `.env`. Supabase anon key is fine in the client; the service role key never is.
