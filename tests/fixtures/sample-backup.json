@@ -1,0 +1,14 @@
+{
+  "app": "detour",
+  "version": 1,
+  "exported": "2026-01-01T00:00:00Z",
+  "places": [
+    {"id":"p1","type":"place","name":"Sampletown","country":"SWE","regionKey":"SE-AB","regionName":"Stockholm","lat":59.33,"lon":18.07,"tier":"live","firstVisit":"2024-02-08","lastVisit":"2025-08-25","nights":"","years":"0","months":"4.5","ratings":{"food":8,"walk":6},"notes":"Line one\nLine two","tags":["demo"],"elo":1500,"matches":0},
+    {"id":"p2","type":"place","name":"Testville","country":"MAR","regionKey":"","regionName":"","lat":null,"lon":null,"tier":"stay","firstVisit":"2025-03-01","lastVisit":"","nights":"3","ratings":{},"notes":"","tags":[],"elo":1500,"matches":0},
+    {"id":"p3","type":"place","name":"Wishburg","country":"JPN","regionKey":"","regionName":"","lat":null,"lon":null,"tier":"want","firstVisit":"","lastVisit":"","nights":"","ratings":{},"notes":"","tags":["someday"],"elo":1500,"matches":0}
+  ],
+  "exps": [],
+  "trips": [],
+  "marks": {"id":"marks","type":"marks","countries":{"SWE":"live","CAN":"stay","DNK":"day"},"regions":{"SE-AB":"live","US-AK":"want"}},
+  "cfg": {"id":"cfg","type":"cfg","currency":"USD","axes":[{"id":"food","name":"Food"},{"id":"walk","name":"Walkability"}]}
+}

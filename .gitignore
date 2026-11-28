@@ -4,3 +4,4 @@ dist
 .env.local
 scripts/raw
 .DS_Store
+data-import/

@@ -4,7 +4,7 @@ import { applyBackup, exportData, parseBackup } from '../src/state/backup';
 import { fixS, S } from '../src/state/state';
 import type { Backup } from '../src/types';
 
-const real = readFileSync(new URL('../data-import/yasin-detour-backup-2026-11-28.json', import.meta.url), 'utf8');
+const real = readFileSync(new URL('./fixtures/sample-backup.json', import.meta.url), 'utf8');
 
 function reset() {
   S.places = [];
@@ -22,11 +22,11 @@ describe('backup', () => {
     expect(parseBackup('{"x":1}')).toEqual({ error: 'Not a Detour backup' });
   });
 
-  it('imports the real backup (replace)', () => {
+  it('imports a legacy-format backup (replace)', () => {
     const p = parseBackup(real);
     if ('error' in p) throw new Error(p.error);
     applyBackup(p.backup, true);
-    expect(S.places).toHaveLength(8);
+    expect(S.places).toHaveLength(3);
     expect(S.marks.countries.SWE).toBe('live');
     expect(S.places.every((x) => x.type === 'place')).toBe(true);
   });
