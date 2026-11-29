@@ -32,8 +32,10 @@ export function panel() {
     el.classList.remove('on');
     return;
   }
-  const cf = (c || Geo.a0ByC.get(r!.properties.c))!;
-  const ca = cf.properties.c;
+  // Some regions (Gibraltar, Baikonur, Guantanamo...) have no country shape in the 50m data:
+  // fall back to the region for the name, and still allow marks under its country code.
+  const cf = c || Geo.a0ByC.get(r!.properties.c) || null;
+  const ca = cf ? cf.properties.c : r!.properties.c;
   const st = D.cty[ca] || { rank: 0 };
   const regs = Geo.a1ByC.get(ca) || [];
   const seen = new Set<string>();
@@ -74,11 +76,11 @@ export function panel() {
   };
 
   render(
-    html`<div style="display:flex;justify-content:space-between;gap:8px"><div><h3>${cf.properties.n}</h3><div class="sub">${(cf.properties.ct || '') + (st.rank ? ' · ' + TIERS[st.rank - 1].label : '')}</div></div><button class="btn ghost sm" style="align-self:flex-start" @click=${() => {
+    html`<div style="display:flex;justify-content:space-between;gap:8px"><div><h3>${cf ? cf.properties.n : r!.properties.n}</h3><div class="sub">${(cf?.properties.ct || '') + (st.rank ? ' · ' + TIERS[st.rank - 1].label : '')}</div></div><button class="btn ghost sm" style="align-self:flex-start" @click=${() => {
       clearSel();
       el.classList.remove('on');
       draw();
-    }}>Close</button></div>${regionBlock()}<div class="lbl">Whole country</div>${tierSeg((S.marks.countries[ca] || '') as Choice, (t) => setMark('countries', ca, t))}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button class="btn sm" @click=${() => guard(() => zoomTo((M.sel.c || Geo.a0ByC.get(M.sel.r!.properties.c))!))}>Zoom to country</button>${
+    }}>Close</button></div>${regionBlock()}<div class="lbl">Whole country</div>${tierSeg((S.marks.countries[ca] || '') as Choice, (t) => setMark('countries', ca, t))}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button class="btn sm" @click=${() => guard(() => zoomTo(M.sel.c || Geo.a0ByC.get(M.sel.r!.properties.c) || M.sel.r!))}>Zoom to country</button>${
       M.sel.pt
         ? html`<button class="btn accent sm" @click=${() => guard(() => {
             const h = M.sel;

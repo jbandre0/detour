@@ -97,7 +97,8 @@ export async function loadGeo() {
   const feats = (t: Topology) =>
     (topojson.feature(t, t.objects[Object.keys(t.objects)[0]]) as unknown as { features: GFeature[] }).features;
   // Natural Earth has features with null geometry and null names: filter / default them.
-  Geo.a0 = feats(t0).filter((f) => f.geometry && f.properties.c !== 'ATA');
+  // Antarctica is included: it is not sovereign (s = 0), so it never counts toward the 204.
+  Geo.a0 = feats(t0).filter((f) => f.geometry);
   Geo.a1 = feats(t1).filter((f) => f.geometry);
   Geo.cities = cities;
   Geo.a0.concat(Geo.a1).forEach((f) => {
