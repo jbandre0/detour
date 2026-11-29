@@ -8,8 +8,10 @@ import { tagPicker } from '../ui/tagPicker';
 import { toast } from '../ui/toast';
 import { $ } from '../utils/dom';
 import { fmtDate, splitTags, uid } from '../utils/format';
+import { tagChips } from '../ui/tagFilter';
+import { hasAllTags } from '../state/search';
 
-export const ef = { cat: '', q: '' };
+export const ef = { cat: '', q: '', tags: new Set<string>(), allTags: false };
 
 export function renderLog() {
   let list = S.exps.slice();
@@ -18,6 +20,7 @@ export function renderLog() {
     const q = ef.q.toLowerCase();
     list = list.filter((x) => (x.title + ' ' + (x.notes || '') + ' ' + (x.tags || []).join(' ')).toLowerCase().includes(q));
   }
+  list = hasAllTags(list, ef.tags);
   list.sort((a, b) => ((b.date || '') + (b.time || '')).localeCompare((a.date || '') + (a.time || '')));
   const rows: TemplateResult[] = [];
   let last = '';
@@ -37,8 +40,8 @@ export function renderLog() {
       renderLog();
     }}><button class="btn accent" @click=${() => expModal()}>+ Log experience</button></div><div class="chips" style="margin-bottom:14px"><button class="chip${ef.cat === '' ? ' on' : ''}" @click=${() => { ef.cat = ''; renderLog(); }}>All</button>${CATS.map(
       (c) => html`<button class="chip${ef.cat === c ? ' on' : ''}" @click=${() => { ef.cat = c; renderLog(); }}>${c}</button>`,
-    )}</div>${
-      list.length ? nothing : html`<div class="empty">Nothing logged yet. Meals, hikes, rounds of disc golf, strangers who changed your day, all of it goes here.</div>`
+    )}</div>${tagChips(S.exps, ef, renderLog)}${
+      list.length ? nothing : S.exps.length ? html`<div class="empty">Nothing matches these filters.</div>` : html`<div class="empty">Nothing logged yet. Meals, hikes, rounds of disc golf, strangers who changed your day, all of it goes here.</div>`
     }${rows}`,
     $('#c-log'),
   );

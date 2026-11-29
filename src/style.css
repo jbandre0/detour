@@ -148,3 +148,33 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .notes{white-space:pre-wrap}
 .linkish{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .errbox{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px;max-height:40vh;overflow:auto}
+/* Trip route */
+.itin{border:1px solid var(--line);border-radius:10px;padding:2px 6px;margin-bottom:6px}
+.irow{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line);background:var(--panel)}
+.irow:first-child{border-top:0}
+.irow.lifted{box-shadow:var(--shadow);border-radius:8px;position:relative;z-index:1}
+.itin.dragging{user-select:none;-webkit-user-select:none}
+.irow .handle{cursor:grab;touch-action:none;padding:6px 4px;color:var(--muted);font-size:16px;line-height:1}
+.itin.dragging .handle{cursor:grabbing}
+.irow .num{color:var(--muted);font-size:12px;min-width:16px;text-align:right}
+.irow .grow{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.irow .pn{font-weight:700;cursor:pointer}
+.irow small{color:var(--muted)}
+.irow select{width:auto;padding:4px 6px;font-size:13px}
+.ib{background:none;border:1px solid var(--line);border-radius:7px;width:28px;height:28px;padding:0;font-size:11px;color:var(--muted);flex:none}
+.ib:disabled{opacity:.35;cursor:default}
+.addstop{position:relative}
+.tagf{margin:-6px 0 14px;align-items:center}
+.tagf .tl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:2px}
+.tagf .chip small{opacity:.6}
+.ghostchip{border-style:dashed}
+.iconbtn{background:none;border:1px solid var(--line);border-radius:99px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:var(--ink);flex:none;padding:0}
+.iconbtn:hover{background:var(--bg)}
+/* Narrow screens: tabs get their own full-width, scrollable row under the logo / search / status. */
+@media (max-width:720px){
+  header{flex-wrap:wrap;gap:8px 10px;padding:8px 12px}
+  .logo{margin-right:auto;font-size:21px}
+  nav{order:5;flex-basis:100%;margin:0 -4px}
+  #status{min-width:0;flex-shrink:1;gap:8px}
+  #status .st{overflow:hidden;text-overflow:ellipsis;min-width:0}
+}

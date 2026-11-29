@@ -24,11 +24,11 @@ npm run preview
 |---|---|
 | `src/main.ts` | Boot: load saved state, load map data, wire redraw-on-change |
 | `src/types.ts`, `src/constants.ts` | Place/Experience/Trip/Marks/Settings types (match LEGACY-FORMAT.md), tiers, categories |
-| `src/state/` | `state.ts` (S, D, `changed()`, upsert, `setStore`), `store.ts` (Store interface), `localStore.ts`, `supabaseStore.ts` (outbox, refetch, import), `rows.ts` (pure doc<->row + normalizing), `sync.ts` (pure last-write-wins merge), `importer.ts` (pure backup->rows), `summary.ts` (pure place status from visits, mirrors the SQL view), `derive.ts` (pure), `elo.ts`, `backup.ts` |
+| `src/state/` | `state.ts` (S, D, `changed()`, upsert, `setStore`), `store.ts` (Store interface), `localStore.ts`, `supabaseStore.ts` (outbox, refetch, import), `rows.ts` (pure doc<->row + normalizing), `sync.ts` (pure last-write-wins merge), `importer.ts` (pure backup->rows), `summary.ts` (pure place status from visits, mirrors the SQL view), `search.ts` (pure: reorder, tag filter, search everything), `derive.ts` (pure), `elo.ts`, `backup.ts` |
 | `src/supabase.ts`, `src/ui/auth.ts` | Supabase client (PKCE magic link), sign-in screen, sign out |
 | `src/map/` | `geo.ts` (load/lookups), `render.ts` (canvas draw/resize), `hit.ts`, `panel.ts` (side panel, legend, search), `viewbar.ts`, `mapState.ts` |
 | `src/views/` | One file per tab: places, log, trips, rank, stats, settings (each has its modal). `place.ts`: place page `#places/<id>` + visit editor |
-| `src/ui/` | modal, toast, status, tabs, tagPicker, radar |
+| `src/ui/` | modal, toast, status (tap for sync error), tabs (`#tab/<sub>` routes), tagPicker, tagFilter, searchAll (header 🔍 and `/`), radar |
 | `tests/` | Vitest tests. `tests/fixtures/sample-backup.json` is synthetic data in the backup format |
 | `src/style.css` | All styles (CSS variables, light + dark) |
 | `index.html` | Markup shell: header/nav, one `<section class="view">` per tab, modal, toast |
@@ -39,6 +39,7 @@ npm run preview
 | `reference/artifact-v8-single-file.html` | The last published artifact, everything inlined. Reference only |
 | `supabase/migrations/0001_init.sql` | Phase 2 schema: `detour_*` tables in a Supabase project SHARED with Daftar. Owner-only RLS |
 | `supabase/migrations/0002_visits.sql`, `0003_drop_place_visit_columns.sql` | Phase 3a: visits table + `detour_place_summary` view; then drop the old place columns (run 0003 only after the new app is live) |
+| `supabase/migrations/0004_grants.sql` | Explicit grants to `authenticated`: this shared project does not grant new tables automatically (caused "permission denied for table detour_trips") |
 | `supabase/later/sharing.sql` | Optional brother-to-brother map sharing (Phase 5) |
 | `docs/PLAN.md` | Phases, scope, model recommendations |
 | `docs/PROMPTS.md` | Paste-ready prompts for each phase |
@@ -91,10 +92,14 @@ Tabs: Map, Places, Log (experiences), Trips, Rank (head-to-head Elo), Stats, Set
 6. Delete actions use a "tap again to confirm" pattern because `confirm()` was blocked. A real
    modal is fine now.
 
+- Trips: `placeIds` is the ordered route (drag to reorder in the trip editor). Picking a tier for a
+  stop creates a visit with that `tripId`; a visit saved with a `tripId` appends its place to the route.
+
 ## Conventions
 - Render with lit-html `html\`\`` templates: interpolated values are escaped automatically. Never build HTML
   strings or assign `innerHTML`. Bind form values with `.value=${live(x)}` (property, not attribute).
 - Dates are `YYYY-MM-DD` strings; render with `fmtDate` (noon local to dodge timezone shifts).
 - Countries count denominator is 204 (Natural Earth sovereign + country types, includes some
   disputed). If Yasin wants UN-193, add an explicit list instead of changing the data.
+- New Supabase tables need explicit `grant ... to authenticated` (see 0004) besides RLS policies.
 - Never commit `.env`. Supabase anon key is fine in the client; the service role key never is.

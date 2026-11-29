@@ -166,6 +166,12 @@ export function saveVisit(v: Visit) {
     store.put(p);
   }
   if (p) bumpCountryMark(p, v.tier);
+  // A visit on a trip puts the place on that trip's route (at the end).
+  const trip = v.tripId ? S.trips.find((t) => t.id === v.tripId) : undefined;
+  if (trip && !(trip.placeIds || []).includes(v.placeId)) {
+    trip.placeIds = [...(trip.placeIds || []), v.placeId];
+    store.put(trip);
+  }
   upsert('visits', v);
 }
 

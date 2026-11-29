@@ -5,6 +5,8 @@ import { cn, Geo, regionFor } from '../map/geo';
 import { axes, placeById, removeItem, S, upsert, visitsOf } from '../state/state';
 import type { Place } from '../types';
 import { go, route } from '../ui/tabs';
+import { tagChips } from '../ui/tagFilter';
+import { hasAllTags } from '../state/search';
 import { newVisit, openPlace, readVisitFields, renderPlacePage, saveVisit, visitFields, wireVisitFields } from './place';
 import { closeModal, modal, tapAgain } from '../ui/modal';
 import { radar } from '../ui/radar';
@@ -13,7 +15,7 @@ import { toast } from '../ui/toast';
 import { $ } from '../utils/dom';
 import { fmtDate, livedStr, overall, splitTags, uid } from '../utils/format';
 
-export const pf = { q: '', tier: '', sort: 'recent' as 'recent' | 'rating' | 'name' };
+export const pf = { q: '', tier: '', sort: 'recent' as 'recent' | 'rating' | 'name', tags: new Set<string>(), allTags: false };
 
 export function renderPlaces() {
   const r = route();
@@ -24,6 +26,7 @@ export function renderPlaces() {
     const q = pf.q.toLowerCase();
     list = list.filter((p) => (p.name + ' ' + p.regionName + ' ' + cn(p.country)).toLowerCase().includes(q));
   }
+  list = hasAllTags(list, pf.tags);
   const cmp = {
     recent: (a: Place, b: Place) => (b.lastVisit || b.firstVisit || '').localeCompare(a.lastVisit || a.firstVisit || ''),
     rating: (a: Place, b: Place) => overall(b.ratings) - overall(a.ratings),
@@ -42,7 +45,7 @@ export function renderPlaces() {
         pf.tier = t;
         renderPlaces();
       }}>${t ? TLABEL[t] : 'All'}</button>`,
-    )}</div>${
+    )}</div>${tagChips(S.places, pf, renderPlaces)}${
       list.length
         ? list.map((p) => {
             const o = overall(p.ratings);
@@ -56,7 +59,9 @@ export function renderPlaces() {
               p.tier ? html`<span class="pill ${p.tier === 'want' ? 'want' : 't-' + p.tier}">${TLABEL[p.tier]}</span>` : nothing
             }<div class="score mono">${o ? o.toFixed(1) : '–'}</div></div>`;
           })
-        : html`<div class="empty">No places yet. Add one here, or tap the map and shade a country or state to start.</div>`
+        : S.places.length
+          ? html`<div class="empty">No places match these filters.</div>`
+          : html`<div class="empty">No places yet. Add one here, or tap the map and shade a country or state to start.</div>`
     }`,
     $('#c-places'),
   );

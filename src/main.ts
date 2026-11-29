@@ -6,12 +6,14 @@ import { SupabaseStore } from './state/supabaseStore';
 import { supabase, takeAuthUrlError } from './supabase';
 import { hideSignIn, showSignIn } from './ui/auth';
 import { initModal } from './ui/modal';
+import { initSearchAll } from './ui/searchAll';
 import { status } from './ui/status';
 import { initTabs, renderAll, renderTab, setInitialTab } from './ui/tabs';
 import { $ } from './utils/dom';
 
 initModal();
 initTabs();
+initSearchAll();
 setInitialTab();
 
 // After every state change: redraw the map (if loaded), then the active tab.
