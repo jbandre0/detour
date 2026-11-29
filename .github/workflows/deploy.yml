@@ -23,11 +23,24 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Without these the build silently falls back to Local mode (no login), so stop here instead.
+      - name: Check Supabase variables
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          missing=""
+          [ -n "$VITE_SUPABASE_URL" ] || missing="$missing VITE_SUPABASE_URL"
+          [ -n "$VITE_SUPABASE_ANON_KEY" ] || missing="$missing VITE_SUPABASE_ANON_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository variable(s):$missing. Add them under Settings > Secrets and variables > Actions > Variables tab (not Secrets), then re-run this workflow."
+            exit 1
+          fi
       - run: npm ci
       - run: npm test
       - run: npm run build
         env:
-          # Phase 2: set these as repository variables (the anon key is public by design).
+          # Repository variables (the anon key is public by design; never the service_role key).
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
       - uses: actions/upload-pages-artifact@v3
