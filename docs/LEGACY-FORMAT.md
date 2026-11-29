@@ -48,12 +48,15 @@ Tier values: `want | layover | day | stay | live`.
 `{id, type:"trip", name, start, end, placeIds[], transport, cost, currency, languages[], words, notes}`
 `notes` is the trip journal.
 
-## Mapping to the Supabase schema (Phase 2)
-- Place -> `places` row (`legacy_id` = old id) + one `visits` row
-  (tier, start_date = firstVisit, end_date = lastVisit, nights, months_lived = years*12 + months).
-  If tier is `want`: `places.wishlist = true` and no visit row.
-- Experience -> `experiences` (resolve `placeId` through `legacy_id`).
-- Trip -> `trips` + `trip_places` (keep `placeIds` order as `position`).
-- marks.countries -> `country_marks`; marks.regions -> `region_marks`.
-- cfg -> `settings` (rating_axes, currency).
-- Empty strings become NULL; numeric strings become numbers.
+## Mapping to the Supabase schema (Phase 2, `src/state/importer.ts`)
+- Place -> `detour_places` row (`legacy_id` = old id). Tier and visit data stay on the row:
+  tier, first_visit, last_visit, nights, years, months. If tier is `want`: `wishlist = true`, `tier = null`.
+- Experience -> `detour_experiences` (`placeId` resolved to the new place id; `score` -> `details`).
+- Trip -> `detour_trips` (`placeIds` resolved, order kept in `place_ids uuid[]`; `notes` -> `journal`).
+- marks.countries -> `detour_country_marks`; marks.regions -> `detour_region_marks`.
+- cfg -> `detour_settings` (rating_axes, currency), only on "Replace everything".
+- Empty strings become NULL; numeric strings become numbers; invalid dates become NULL.
+- Idempotent: an id that is already a row id, or matches a row's `legacy_id`, reuses that row.
+
+Phase 3 moves visit data to `detour_visits` (months_lived = years*12 + months) and trip order to
+`detour_trip_places` (position = array index).

@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "d3": "^7.9.0",
     "lit-html": "^3.3.3",
     "topojson-client": "^3.1.0"

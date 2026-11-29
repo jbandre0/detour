@@ -19,7 +19,11 @@ export const S: AppState = {
 /** Derived geography: best tier per country / region. Recomputed by `changed()`. */
 export const D: Derived = { cty: {}, reg: {}, cReg: {} };
 
-export const store: Store = new LocalStore(() => S);
+/** The active store. LocalStore until boot picks SupabaseStore for a signed-in user. */
+export let store: Store = new LocalStore(() => S);
+export function setStore(s: Store) {
+  store = s;
+}
 
 /** Fill in anything missing after loading or importing. */
 export function fixS(s: AppState = S) {
@@ -40,7 +44,7 @@ export function fixS(s: AppState = S) {
 
 /** Replace the in-memory state, e.g. from the stored snapshot. */
 export function setState(j: Partial<AppState>) {
-  Object.assign(S, j);
+  for (const k of ['places', 'exps', 'trips', 'marks', 'cfg'] as const) if (j[k] !== undefined) (S as unknown as Record<string, unknown>)[k] = j[k];
   fixS();
 }
 
@@ -71,7 +75,7 @@ export function upsert<K extends Kind>(kind: K, obj: AppState[K][number]) {
 }
 export function removeItem(kind: Kind, id: string) {
   (S[kind] as AnyDoc[]) = (S[kind] as AnyDoc[]).filter((x) => x.id !== id);
-  store.delete(id);
+  store.delete(id, kind);
   changed();
 }
 export function saveMarks() {

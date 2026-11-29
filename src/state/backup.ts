@@ -28,7 +28,7 @@ export function applyBackup(j: Backup, replace: boolean) {
     const inc = ((j[k] || []) as { id: string }[]).map((o) => Object.assign({}, o, { type: t }));
     const cur = S[k] as { id: string }[];
     if (replace) {
-      cur.forEach((o) => store.delete(o.id));
+      cur.forEach((o) => store.delete(o.id, k));
       (S[k] as unknown[]) = [];
     }
     const arr = S[k] as { id: string }[];

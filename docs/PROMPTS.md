@@ -31,25 +31,49 @@ When done, tell me how to verify it in under 5 minutes.
 ## Phase 2: accounts + database
 
 ```
-Read CLAUDE.md, docs/PLAN.md (Phase 2), docs/LEGACY-FORMAT.md and
-supabase/migrations/0001_init.sql.
+Read CLAUDE.md, docs/PLAN.md (Phase 2), docs/LEGACY-FORMAT.md, src/state/store.ts,
+src/state/localStore.ts and supabase/migrations/0001_init.sql. Phase 1 is done (TypeScript, lit-html,
+Store interface, tests). Pages deploys from main via .github/workflows/deploy.yml.
 
-Add Supabase: auth (magic-link email) and a SupabaseStore implementing the existing Store
-interface, using the schema in 0001_init.sql (review it first and tell me if you'd change
-anything before I apply it).
+Add Supabase: magic-link email login and a SupabaseStore implementing the existing Store
+interface. The Supabase project is SHARED with another app (Daftar), so:
+- Do not touch anything that already exists there. Every Detour object gets a `detour_` prefix:
+  tables (detour_places, detour_trips, ...), the enum, the view, the functions, the triggers and
+  the policies. Everything stays in the `public` schema (no custom schema).
+- No trigger on auth.users (it would fire for Daftar signups). Create the user's settings row
+  lazily on first load instead.
+- Row-level security on every table, owner-only, using auth.uid().
+- Rewrite supabase/migrations/0001_init.sql with those changes. Review it first and tell me what
+  you changed. I will paste it into the Supabase SQL editor myself.
+
+Decision already made: in this phase KEEP tier and visit dates on the place row, matching how the
+app stores them today (tier, firstVisit, lastVisit, nights, years, months). Do NOT build the
+`visits` table or place_summary view yet. That is Phase 3. Keep the schema easy to migrate to it.
+
+Credentials: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are already in .env.local (gitignored,
+never commit). Update .env.example with placeholders. The deploy workflow reads them from GitHub
+repo Variables; tell me exactly where to add them. Never ask for or use the service role key.
 
 Requirements:
-- Env vars VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (.env.example exists).
-- Sign-in screen, sign-out button, header shows who is signed in and sync status.
+- Sign-in screen when signed out, sign-out button, header shows who is signed in and sync status
+  (replaces "Local mode"). Keep a working signed-out/local path only if it is cheap; otherwise
+  require login.
 - Optimistic updates; last-write-wins on updated_at; ignore stale echoes; never mutate objects
   returned by the client (see "Bugs already hit" in CLAUDE.md).
-- Importer from the legacy backup JSON into the new tables per the mapping in LEGACY-FORMAT.md,
-  idempotent via legacy_id. Wire it to Settings > Restore when signed in.
+- Normalize on the way in: numeric strings to numbers ("4.5" -> 4.5, "" -> null).
+- Importer from the legacy backup JSON into the new tables per LEGACY-FORMAT.md (adapted to the
+  decision above), idempotent via legacy_id (running it twice must not duplicate). Wire it to
+  Settings > Restore when signed in. tests/fixtures/sample-backup.json is the test input.
+  My real file is in data-import/ (local only). Never read it into anything committed.
 - localStorage only as an offline cache.
-- Walk me through creating the Supabase project and applying the migration, step by step.
+- Magic-link redirect must work on both http://localhost:5173/detour/ and
+  https://jbandre0.github.io/detour/ (base path /detour/, hash routing for tabs).
+- Keep tests green and add tests for the importer mapping and the last-write-wins logic.
 
-Plan first, wait for approval. When done, give me a test checklist covering: two browsers same
-account, and a second account that must see none of my data.
+Plan first (files, schema changes, risks) and wait for my approval. Then build. When done, give me
+a step-by-step Supabase checklist (run the SQL, Authentication > URL Configuration > add the two
+redirect URLs without changing Site URL, check Email provider is on) and a test checklist: two
+browsers same account, and a second account that must see none of my data.
 ```
 
 ---

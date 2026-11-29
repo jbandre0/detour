@@ -1,6 +1,7 @@
 import { html, render } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { applyBackup, exportData, parseBackup } from '../state/backup';
+import { STORAGE_KEY } from '../constants';
 import { changed, S, store } from '../state/state';
 import type { Backup } from '../types';
 import { closeModal, modal } from '../ui/modal';
@@ -47,13 +48,59 @@ export function renderSettings() {
       r.onload = () => importFile(String(r.result));
       r.readAsText(f);
       inp.value = '';
-    }}></label></div></div><div class="sec"><h3>Storage</h3><div class="s" id="stinfo" style="color:var(--muted)">${
-      store.mode === 'cloud'
-        ? 'Synced to your account storage for this artifact. ' + S.places.length + ' places, ' + S.exps.length + ' experiences, ' + S.trips.length + ' trips.'
-        : 'Not connected to account storage right now. Data is kept in this browser only until it reconnects.'
-    }</div></div>`,
+    }}></label></div></div><div class="sec"><h3>Storage</h3><div class="s" id="stinfo" style="color:var(--muted)">${storageText()}</div>${localImportButton()}</div>`,
     $('#c-config'),
   );
+}
+
+function storageText() {
+  const counts = S.places.length + ' places, ' + S.exps.length + ' experiences, ' + S.trips.length + ' trips.';
+  if (store.mode === 'local') return 'Local mode: saved in this browser only. ' + counts;
+  if (store.mode === 'offline')
+    return 'Offline. Showing the copy cached on this device; ' + (store.pending ? store.pending + ' change(s) will sync when you reconnect. ' : '') + counts;
+  return 'Synced to your Detour account (' + (store.user || 'signed in') + '). ' + counts;
+}
+
+/** Data saved in this browser before accounts existed (Local mode, key detour.v1). */
+function oldLocalData(): Backup | null {
+  if (store.mode === 'local') return null;
+  try {
+    if (localStorage.getItem(STORAGE_KEY + '.imported')) return null;
+    const j = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    return j && Array.isArray(j.places) && j.places.length ? (j as Backup) : null;
+  } catch {
+    return null;
+  }
+}
+
+function localImportButton() {
+  const j = oldLocalData();
+  if (!j || !store.importBackup) return '';
+  return html`<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="s">This browser also has ${j.places.length} places saved from before you signed in.</span><button class="btn sm" @click=${async () => {
+    const ok = await runImport(j, false);
+    if (ok) {
+      try {
+        localStorage.setItem(STORAGE_KEY + '.imported', new Date().toISOString());
+      } catch {
+        /* ignore */
+      }
+      renderSettings();
+    }
+  }}>Add them to my account</button></div>`;
+}
+
+/** Import into the account (signed in). Returns true on success. */
+async function runImport(j: Backup, replace: boolean): Promise<boolean> {
+  if (!store.importBackup) return false;
+  toast('Importing…');
+  try {
+    const r = await store.importBackup(j, replace);
+    toast(`Imported ${r.places} places, ${r.exps} experiences, ${r.trips} trips` + (r.created ? '' : ' (all already there, nothing duplicated)'));
+    return true;
+  } catch (e) {
+    toast('Import failed: ' + ((e as Error)?.message || e));
+    return false;
+  }
 }
 
 function doExport() {
@@ -86,13 +133,21 @@ function importFile(txt: string) {
     return;
   }
   const j: Backup = parsed.backup;
-  const apply = (replace: boolean) => {
-    applyBackup(j, replace);
+  const cloud = !!store.importBackup;
+  const apply = async (replace: boolean) => {
     closeModal();
+    if (cloud) {
+      // Signed in: write to the database (idempotent, safe to run twice). The refresh redraws.
+      await runImport(j, replace);
+      return;
+    }
+    applyBackup(j, replace);
     changed();
     toast('Restored');
   };
   modal(
-    html`<h2>Restore backup</h2><div class="s">This file has ${j.places.length} places, ${(j.exps || []).length} experiences and ${(j.trips || []).length} trips.</div><div class="acts"><button class="btn ghost" @click=${closeModal}>Cancel</button><span class="sp"></span><button class="btn" @click=${() => apply(false)}>Merge into current</button><button class="btn danger" @click=${() => apply(true)}>Replace everything</button></div>`,
+    html`<h2>Restore backup</h2><div class="s">This file has ${j.places.length} places, ${(j.exps || []).length} experiences and ${(j.trips || []).length} trips.${
+      cloud ? html` It goes into your account. Restoring the same file twice does not create duplicates.` : ''
+    }</div><div class="s" style="color:var(--muted);margin-top:6px"><b>Merge</b> adds the file and updates matching items. <b>Replace everything</b> also removes anything not in the file, and uses its rating traits.</div><div class="acts"><button class="btn ghost" @click=${closeModal}>Cancel</button><span class="sp"></span><button class="btn" @click=${() => apply(false)}>Merge into current</button><button class="btn danger" @click=${() => apply(true)}>Replace everything</button></div>`,
   );
 }

@@ -1,0 +1,326 @@
+// Pure mapping between app docs (src/types.ts) and Supabase rows (supabase/migrations/0001_init.sql).
+// Docs keep the legacy shape the views expect ('' for empty, strings allowed); rows are normalized:
+// empty strings become null, numeric strings become numbers, invalid dates become null.
+
+import { DEFAULT_AXES } from '../constants';
+import type { Axis, Experience, Marks, Place, Settings, Status, Tier, Trip } from '../types';
+
+export const TABLE = {
+  places: 'detour_places',
+  trips: 'detour_trips',
+  exps: 'detour_experiences',
+  settings: 'detour_settings',
+  countryMarks: 'detour_country_marks',
+  regionMarks: 'detour_region_marks',
+} as const;
+
+const TIER_SET = new Set<string>(['layover', 'day', 'stay', 'live']);
+const STATUS_SET = new Set<string>(['want', 'layover', 'day', 'stay', 'live']);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const isUuid = (s: unknown): s is string => typeof s === 'string' && UUID.test(s);
+
+// ---- normalizers -------------------------------------------------------------------------------
+
+/** '' / null / junk -> null; "4.5" -> 4.5; numbers pass through if finite. */
+export function num(v: unknown): number | null {
+  if (v == null) return null;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+export function int(v: unknown): number | null {
+  const n = num(v);
+  return n == null ? null : Math.round(n);
+}
+/** '' / whitespace / non-string -> null. */
+export function str(v: unknown): string | null {
+  if (v == null) return null;
+  const s = String(v);
+  return s.trim() ? s : null;
+}
+/** Valid YYYY-MM-DD or null. */
+export function date(v: unknown): string | null {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  return isNaN(new Date(v + 'T12:00:00').getTime()) ? null : v;
+}
+/** HH:MM or HH:MM:SS, or null. */
+export function time(v: unknown): string | null {
+  return typeof v === 'string' && /^\d{2}:\d{2}(:\d{2})?$/.test(v) ? v : null;
+}
+const strArr = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.trim()).map(String) : [];
+const ratingsOf = (v: unknown): Record<string, number> => {
+  const out: Record<string, number> = {};
+  if (v && typeof v === 'object')
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      const n = num(x);
+      if (n != null) out[k] = n;
+    }
+  return out;
+};
+const iso = (t: number | undefined) => new Date(t && Number.isFinite(t) ? t : Date.now()).toISOString();
+const ms = (s: string | null | undefined) => {
+  const t = s ? Date.parse(s) : NaN;
+  return Number.isFinite(t) ? t : undefined;
+};
+/** null -> '' for fields the views treat as strings. */
+const s0 = (v: string | null | undefined) => v ?? '';
+const n0 = (v: number | null | undefined) => (v == null ? '' : v);
+
+// ---- row types ---------------------------------------------------------------------------------
+
+export interface PlaceRow {
+  id: string;
+  user_id: string;
+  legacy_id: string | null;
+  name: string;
+  country_code: string;
+  region_key: string | null;
+  region_name: string | null;
+  lat: number | null;
+  lon: number | null;
+  wishlist: boolean;
+  tier: Tier | null;
+  first_visit: string | null;
+  last_visit: string | null;
+  nights: number | null;
+  years: number | null;
+  months: number | null;
+  ratings: Record<string, number>;
+  notes: string | null;
+  tags: string[];
+  elo: number;
+  matches: number;
+  updated_at: string;
+}
+
+export interface TripRow {
+  id: string;
+  user_id: string;
+  legacy_id: string | null;
+  name: string;
+  start_date: string | null;
+  end_date: string | null;
+  place_ids: string[];
+  transport: string | null;
+  cost: number | null;
+  currency: string | null;
+  languages: string[];
+  words: string | null;
+  journal: string | null;
+  updated_at: string;
+}
+
+export interface ExpRow {
+  id: string;
+  user_id: string;
+  legacy_id: string | null;
+  place_id: string | null;
+  title: string;
+  category: string;
+  occurred_on: string | null;
+  occurred_at: string | null;
+  rating: number | null;
+  details: string | null;
+  notes: string | null;
+  tags: string[];
+  updated_at: string;
+}
+
+export interface SettingsRow {
+  user_id: string;
+  rating_axes: Axis[];
+  currency: string;
+  updated_at: string;
+}
+
+export interface CountryMarkRow {
+  user_id: string;
+  country_code: string;
+  status: Status;
+  updated_at: string;
+}
+export interface RegionMarkRow {
+  user_id: string;
+  region_key: string;
+  status: Status;
+  updated_at: string;
+}
+
+// ---- docs -> rows ------------------------------------------------------------------------------
+
+export function placeToRow(p: Place, userId: string, legacyId: string | null = null): PlaceRow {
+  const want = p.tier === 'want';
+  const tier = TIER_SET.has(p.tier as string) ? (p.tier as Tier) : null;
+  return {
+    id: p.id,
+    user_id: userId,
+    legacy_id: legacyId,
+    name: String(p.name ?? '').trim() || 'Untitled',
+    country_code: String(p.country ?? ''),
+    region_key: str(p.regionKey),
+    region_name: str(p.regionName),
+    lat: num(p.lat),
+    lon: num(p.lon),
+    wishlist: want,
+    tier: want ? null : tier,
+    first_visit: date(p.firstVisit),
+    last_visit: date(p.lastVisit),
+    nights: int(p.nights),
+    years: num(p.years),
+    months: num(p.months),
+    ratings: ratingsOf(p.ratings),
+    notes: str(p.notes),
+    tags: strArr(p.tags),
+    elo: int(p.elo) ?? 1500,
+    matches: int(p.matches) ?? 0,
+    updated_at: iso(p._t),
+  };
+}
+
+export function tripToRow(t: Trip, userId: string, legacyId: string | null = null): TripRow {
+  return {
+    id: t.id,
+    user_id: userId,
+    legacy_id: legacyId,
+    name: String(t.name ?? '').trim() || 'Untitled trip',
+    start_date: date(t.start),
+    end_date: date(t.end),
+    // The column is uuid[]: anything that is not a uuid (a stale legacy id) is dropped.
+    place_ids: (t.placeIds || []).filter(isUuid),
+    transport: str(t.transport),
+    cost: num(t.cost),
+    currency: str(t.currency),
+    languages: strArr(t.languages),
+    words: str(t.words),
+    journal: str(t.notes),
+    updated_at: iso(t._t),
+  };
+}
+
+export function expToRow(x: Experience, userId: string, legacyId: string | null = null): ExpRow {
+  const r = int(x.rating);
+  return {
+    id: x.id,
+    user_id: userId,
+    legacy_id: legacyId,
+    place_id: isUuid(x.placeId) ? x.placeId : null,
+    title: String(x.title ?? '').trim() || 'Untitled',
+    category: str(x.cat) ?? 'Other',
+    occurred_on: date(x.date),
+    occurred_at: time(x.time),
+    rating: r == null ? null : Math.min(10, Math.max(0, r)),
+    details: str(x.score),
+    notes: str(x.notes),
+    tags: strArr(x.tags),
+    updated_at: iso(x._t),
+  };
+}
+
+export function settingsToRow(c: Settings, userId: string): SettingsRow {
+  const axes = Array.isArray(c.axes) ? c.axes.filter((a) => a && a.id).map((a) => ({ id: String(a.id), name: String(a.name ?? '') })) : [];
+  return {
+    user_id: userId,
+    rating_axes: axes.length ? axes : DEFAULT_AXES.slice(),
+    currency: str(c.currency)?.trim() || 'USD',
+    updated_at: iso(c._t),
+  };
+}
+
+export const countryMarkRow = (code: string, status: Status, userId: string, t?: number): CountryMarkRow => ({
+  user_id: userId,
+  country_code: code,
+  status,
+  updated_at: iso(t),
+});
+export const regionMarkRow = (key: string, status: Status, userId: string, t?: number): RegionMarkRow => ({
+  user_id: userId,
+  region_key: key,
+  status,
+  updated_at: iso(t),
+});
+export const isStatus = (s: unknown): s is Status => typeof s === 'string' && STATUS_SET.has(s);
+
+// ---- rows -> docs (always fresh objects: never hand client-library objects to the app) ---------
+
+export function rowToPlace(r: PlaceRow): Place {
+  return {
+    id: r.id,
+    type: 'place',
+    name: r.name,
+    country: r.country_code,
+    regionKey: s0(r.region_key),
+    regionName: s0(r.region_name),
+    lat: r.lat,
+    lon: r.lon,
+    tier: r.wishlist || !r.tier ? 'want' : r.tier,
+    firstVisit: s0(r.first_visit),
+    lastVisit: s0(r.last_visit),
+    nights: n0(r.nights),
+    years: n0(r.years),
+    months: n0(r.months),
+    ratings: { ...(r.ratings || {}) },
+    notes: s0(r.notes),
+    tags: [...(r.tags || [])],
+    elo: r.elo,
+    matches: r.matches,
+    _t: ms(r.updated_at),
+  };
+}
+
+export function rowToTrip(r: TripRow): Trip {
+  return {
+    id: r.id,
+    type: 'trip',
+    name: r.name,
+    start: s0(r.start_date),
+    end: s0(r.end_date),
+    placeIds: [...(r.place_ids || [])],
+    transport: s0(r.transport),
+    cost: n0(r.cost),
+    currency: s0(r.currency),
+    languages: [...(r.languages || [])],
+    words: s0(r.words),
+    notes: s0(r.journal),
+    _t: ms(r.updated_at),
+  };
+}
+
+export function rowToExp(r: ExpRow): Experience {
+  return {
+    id: r.id,
+    type: 'exp',
+    title: r.title,
+    cat: r.category,
+    placeId: s0(r.place_id),
+    date: s0(r.occurred_on),
+    // Postgres returns HH:MM:SS; <input type="time"> wants HH:MM.
+    time: r.occurred_at ? r.occurred_at.slice(0, 5) : '',
+    rating: r.rating ?? 0,
+    score: s0(r.details),
+    notes: s0(r.notes),
+    tags: [...(r.tags || [])],
+    _t: ms(r.updated_at),
+  };
+}
+
+export function rowToSettings(r: SettingsRow): Settings {
+  return {
+    id: 'cfg',
+    type: 'cfg',
+    axes: (r.rating_axes || []).map((a) => ({ id: a.id, name: a.name })),
+    currency: r.currency,
+    _t: ms(r.updated_at),
+  };
+}
+
+export function rowsToMarks(c: CountryMarkRow[], r: RegionMarkRow[]): Marks {
+  const m: Marks = { id: 'marks', type: 'marks', countries: {}, regions: {} };
+  for (const x of c) if (isStatus(x.status)) m.countries[x.country_code] = x.status;
+  for (const x of r) if (isStatus(x.status)) m.regions[x.region_key] = x.status;
+  return m;
+}
