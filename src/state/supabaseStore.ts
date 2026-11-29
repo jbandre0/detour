@@ -51,6 +51,8 @@ class NetworkError extends Error {}
 class SyncError extends Error {}
 /** No code = the request never reached PostgREST. PGRST3xx = auth (expired JWT): retry later too. */
 const retryable = (e: PostgrestError) => !e.code || e.code.startsWith('PGRST3');
+/** The server refuses this kind of request outright (missing grant, RLS): nothing can be written. */
+const denied = (e: PostgrestError) => e.code === '42501' || e.code === 'PGRST301' || e.code === '401' || e.code === '403';
 const stripLegacy = (r: object): Record<string, unknown> => {
   const { legacy_id: _drop, ...rest } = r as Record<string, unknown>;
   return rest;
@@ -67,7 +69,23 @@ const chunks = <T>(a: T[], n = CHUNK) => Array.from({ length: Math.ceil(a.length
  */
 export class SupabaseStore implements Store {
   mode: StoreMode = 'cloud';
-  error: string | null = null;
+  /** Last failed fetch / push (permissions, missing table...). */
+  private syncError: string | null = null;
+  /** Queued changes the server refused, by outbox key. They stay queued: never dropped silently. */
+  private rejected = new Map<string, string>();
+  /**
+   * Set when the server has no Detour data at all but this device does (changes that never reached
+   * the server). The app asks before merging, instead of wiping the device's copy.
+   */
+  rescue: { places: number; visits: number; trips: number; exps: number; marks: number } | null = null;
+  private rescueAnswered = false;
+
+  get error(): string | null {
+    if (this.syncError) return this.syncError;
+    if (!this.rejected.size) return null;
+    const first = [...this.rejected.values()][0];
+    return `${this.rejected.size} change(s) could not be saved to the server and are still queued on this device. First error: ${first}`;
+  }
   busy = true; // until the first fetch finishes
 
   private outbox = new Map<string, Entry>();
@@ -194,6 +212,37 @@ export class SupabaseStore implements Store {
     }
   }
 
+  /** Rescue: upload everything this device has to the (empty) account. */
+  async rescueUpload() {
+    const S = this.getState();
+    this.rescue = null;
+    this.rescueAnswered = true;
+    for (const d of [...S.places, ...S.trips, ...S.visits, ...S.exps]) this.put(d, { skipMirror: true });
+    this.put(S.cfg, { skipMirror: true });
+    this.marksShadow = copyMarks({ id: 'marks', type: 'marks', countries: {}, regions: {} });
+    this.put(S.marks, { skipMirror: true });
+    this.persistOutbox();
+    await this.pushNow();
+    await this.refresh();
+  }
+
+  /** Rescue declined: show what the server has (nothing). */
+  async rescueDiscard() {
+    this.rescue = null;
+    this.rescueAnswered = true;
+    await this.refresh();
+  }
+
+  /** Throw away everything queued on this device and reload from the server. */
+  async discardPending() {
+    this.outbox.clear();
+    this.rejected.clear();
+    this.touched.clear();
+    this.persistOutbox();
+    this.emitStatus();
+    await this.refresh();
+  }
+
   /** Push whatever is queued now and wait for it. Resolves even on failure; check `pending`. */
   async pushNow() {
     clearTimeout(this.pushTimer);
@@ -230,6 +279,15 @@ export class SupabaseStore implements Store {
         this.selectAll<RegionMarkRow>(TABLE.regionMarks, '*', 'region_key'),
       ]);
       const S = this.getState();
+      // Server empty, device not: never wipe the device copy without asking (see `rescue`).
+      const remoteEmpty = !places.length && !visits.length && !trips.length && !exps.length && !mc.length && !mr.length;
+      const marksHere = Object.keys(S.marks.countries).length + Object.keys(S.marks.regions).length;
+      if (remoteEmpty && !this.rescueAnswered && S.places.length + S.visits.length + S.trips.length + S.exps.length + marksHere > 0) {
+        this.rescue = { places: S.places.length, visits: S.visits.length, trips: S.trips.length, exps: S.exps.length, marks: marksHere };
+        this.busy = false;
+        this.emitStatus();
+        return;
+      }
       const p: Protect = { pending: new Set(this.outbox.keys()), touched: this.touched, fetchStartedAt };
 
       // Settings row is created lazily (no trigger on auth.users in a shared project).
@@ -258,7 +316,7 @@ export class SupabaseStore implements Store {
         marks,
         cfg,
       };
-      this.error = null;
+      this.syncError = null;
       this.setMode('cloud', false);
       this.busy = false;
       // A failure while redrawing is not a sync failure: report it as what it is.
@@ -267,7 +325,7 @@ export class SupabaseStore implements Store {
       } catch (e) {
         console.error('Detour: synced fine, but showing the data failed', e);
         this.saveCache(true);
-        this.error = 'Synced, but showing the data failed: ' + ((e as Error)?.stack || (e as Error)?.message || String(e));
+        this.syncError = 'Synced, but showing the data failed: ' + ((e as Error)?.stack || (e as Error)?.message || String(e));
         this.emitStatus();
         return;
       }
@@ -323,6 +381,7 @@ export class SupabaseStore implements Store {
         const e = batch.find(([bk]) => bk === k)?.[1];
         // Only drop the entry if it was not re-queued while this push was in flight.
         if (e && this.outbox.get(k)?.seq === e.seq) this.outbox.delete(k);
+        this.rejected.delete(k);
       }
     };
     const byId = {
@@ -374,10 +433,14 @@ export class SupabaseStore implements Store {
       done(await this.remove(dels.places, TABLE.places, 'id'));
       done(await this.remove(mcDel, TABLE.countryMarks, 'country_code'));
       done(await this.remove(mrDel, TABLE.regionMarks, 'region_key'));
-      this.error = null;
-      this.retryDelay = 5000;
-      clearTimeout(this.retryTimer);
+      this.syncError = null;
       this.setMode('cloud', false);
+      clearTimeout(this.retryTimer);
+      if (this.rejected.size) {
+        // Refused rows stay queued: try again later (maybe a permission gets fixed meanwhile).
+        this.retryTimer = setTimeout(() => void this.push(), this.retryDelay);
+        this.retryDelay = Math.min(this.retryDelay * 2, 60000);
+      } else this.retryDelay = 5000;
     } catch (e) {
       this.fail(e);
     }
@@ -400,14 +463,17 @@ export class SupabaseStore implements Store {
         continue;
       }
       if (retryable(error)) throw new NetworkError(error.message);
-      // A bad row should not block the rest: retry one by one and drop the ones that fail.
+      if (denied(error)) throw new SyncError(table + ': ' + error.message + ' (' + error.code + ')');
+      // One bad row should not block the rest: retry one by one. A row the server refuses stays
+      // queued (shown as a sync problem) instead of being dropped.
       for (const [k, r] of part) {
         const one = await this.db.from(table).upsert(stripLegacy(r), { onConflict });
         if (one.error && retryable(one.error)) throw new NetworkError(one.error.message);
+        if (one.error && denied(one.error)) throw new SyncError(table + ': ' + one.error.message + ' (' + one.error.code + ')');
         if (one.error) {
-          console.error('Detour: server rejected a change', table, one.error, r);
-          this.error = 'A change was rejected: ' + one.error.message;
-          this.needRefresh = true;
+          console.error('Detour: server refused a change (kept queued)', table, one.error, r);
+          this.rejected.set(k, table + ': ' + one.error.message + (one.error.code ? ' (' + one.error.code + ')' : ''));
+          continue;
         }
         finished.push(k);
       }
@@ -422,9 +488,11 @@ export class SupabaseStore implements Store {
       if (col !== 'id') q = q.eq('user_id', this.userId);
       const { error } = await q;
       if (error && retryable(error)) throw new NetworkError(error.message);
+      if (error && denied(error)) throw new SyncError(table + ': ' + error.message + ' (' + error.code + ')');
       if (error) {
-        console.error('Detour: delete failed', table, error);
-        this.error = 'A delete was rejected: ' + error.message;
+        console.error('Detour: server refused a delete (kept queued)', table, error);
+        for (const [k] of part) this.rejected.set(k, table + ' delete: ' + error.message);
+        continue;
       }
       finished.push(...part.map(([k]) => k));
     }
@@ -497,11 +565,11 @@ export class SupabaseStore implements Store {
 
   private fail(e: unknown) {
     const msg = (e as Error)?.message || String(e);
-    const offline = e instanceof NetworkError || !navigator.onLine;
-    this.error = offline ? null : msg;
+    const offline = e instanceof NetworkError || (typeof navigator !== 'undefined' && navigator.onLine === false);
+    this.syncError = offline ? null : msg;
     if (offline) this.setMode('offline', false);
     console.error('Detour sync:', e);
-    if (!offline) this.error = (e as Error)?.stack && !(e instanceof NetworkError) && !(e instanceof SyncError) ? (e as Error).stack! : msg;
+    if (!offline) this.syncError = (e as Error)?.stack && !(e instanceof NetworkError) && !(e instanceof SyncError) ? (e as Error).stack! : msg;
     clearTimeout(this.retryTimer);
     this.retryTimer = setTimeout(async () => {
       await this.push();

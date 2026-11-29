@@ -39,6 +39,7 @@ npm run preview
 | `reference/artifact-v8-single-file.html` | The last published artifact, everything inlined. Reference only |
 | `supabase/migrations/0001_init.sql` | Phase 2 schema: `detour_*` tables in a Supabase project SHARED with Daftar. Owner-only RLS |
 | `supabase/migrations/0002_visits.sql`, `0003_drop_place_visit_columns.sql` | Phase 3a: visits table + `detour_place_summary` view; then drop the old place columns (run 0003 only after the new app is live) |
+| `supabase/migrations/0005_keep_data_on_user_delete.sql`, `0006_trash.sql` | No cascade from `auth.users`; deleted/truncated rows are copied to `detour_trash` with who did it |
 | `supabase/migrations/0004_grants.sql` | Explicit grants to `authenticated`: this shared project does not grant new tables automatically (caused "permission denied for table detour_trips") |
 | `supabase/later/sharing.sql` | Optional brother-to-brother map sharing (Phase 5) |
 | `docs/PLAN.md` | Phases, scope, model recommendations |
@@ -91,6 +92,12 @@ Tabs: Map, Places, Log (experiences), Trips, Rank (head-to-head Elo), Stats, Set
    `years: "0"`). Normalize on import; store numbers in the DB.
 6. Delete actions use a "tap again to confirm" pattern because `confirm()` was blocked. A real
    modal is fine now.
+7. Phase 2-3: the shared Supabase project did not grant the `detour_*` tables to `authenticated`.
+   Every write was refused (42501), and the push code dropped refused rows and still showed
+   "Saved", so data lived only in the browser cache until a successful fetch replaced it with the
+   empty server copy. Rules: never drop a change the server refuses (keep it queued, show it),
+   "Saved" only when the outbox is empty, and never let an empty server silently wipe a device's
+   data (`rescue` in supabaseStore asks first). New tables need explicit grants (0004).
 
 - Trips: `placeIds` is the ordered route (drag to reorder in the trip editor). Picking a tier for a
   stop creates a visit with that `tripId`; a visit saved with a `tripId` appends its place to the route.
