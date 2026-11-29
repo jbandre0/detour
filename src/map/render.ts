@@ -27,7 +27,17 @@ export function resize() {
   const cv = $<HTMLCanvasElement>('#map');
   cv.width = Math.round(W * M.dpr);
   cv.height = Math.round(H * M.dpr);
-  M.proj = d3.geoNaturalEarth1().fitExtent([[8, 8], [W - 8, H - 8]], { type: 'Sphere' });
+  // Fit the world below the floating search/view bars so the north isn't crowded by them.
+  const top = box.getBoundingClientRect().top;
+  const barsBottom = Math.max(
+    0,
+    ...['#msearch', '#vbar'].map((s) => {
+      const el = document.querySelector(s);
+      return el ? el.getBoundingClientRect().bottom - top : 0;
+    }),
+  );
+  const padTop = Math.min(Math.max(8, barsBottom + 8), H * 0.35);
+  M.proj = d3.geoNaturalEarth1().fitExtent([[8, padTop], [W - 8, H - 8]], { type: 'Sphere' });
   const gp = d3.geoPath(M.proj);
   // Path2D objects are built once per resize in projected coordinates.
   [...Geo.a0, ...Geo.a1].forEach((f) => {
