@@ -15,20 +15,36 @@ export const TABS: [string, string][] = [
 ];
 
 let tab = 'map';
+/** Sub-route within a tab, e.g. a place id for #places/<id>. */
+let sub = '';
+export const route = () => ({ tab, sub });
 
-export function setInitialTab() {
-  const h = location.hash.slice(1);
-  if (TABS.some((t) => t[0] === h)) tab = h;
+/** "#places/<id>" -> ['places', '<id>'] if the tab exists. */
+function parse(h: string): [string, string] | null {
+  const [t, s] = h.replace(/^#/, '').split('/');
+  return TABS.some((x) => x[0] === t) ? [t, s ? decodeURIComponent(s) : ''] : null;
 }
 
+export function setInitialTab() {
+  const r = parse(location.hash);
+  if (r) [tab, sub] = r;
+}
+
+/** Switch tab (replaces the history entry). */
 export function go(t: string) {
   tab = t;
+  sub = '';
   try {
     history.replaceState(null, '', '#' + t);
   } catch {
     location.hash = t;
   }
   renderAll();
+}
+
+/** Open a sub-page (adds a history entry, so Back returns to the list). */
+export function goSub(t: string, s: string) {
+  location.hash = t + '/' + encodeURIComponent(s);
 }
 
 /** Re-render the active tab only (called after every state change). */
@@ -60,10 +76,11 @@ export function renderAll() {
 
 export function initTabs() {
   window.addEventListener('hashchange', () => {
-    const h = location.hash.slice(1);
-    if (TABS.some((t) => t[0] === h) && h !== tab) {
-      tab = h;
+    const r = parse(location.hash);
+    if (r && (r[0] !== tab || r[1] !== sub)) {
+      [tab, sub] = r;
       renderAll();
+      $('#v-' + tab)?.scrollTo(0, 0);
     }
   });
 }

@@ -2,6 +2,7 @@ import { DEFAULT_AXES } from '../constants';
 import { Geo } from '../map/geo';
 import type { AnyDoc, AppState, Kind } from '../types';
 import { computeDerived, type Derived } from './derive';
+import { applySummaries, isWishlist, legacyVisit } from './summary';
 import { LocalStore } from './localStore';
 import type { Store } from './store';
 
@@ -10,6 +11,7 @@ const emptyMarks = (): AppState['marks'] => ({ id: 'marks', type: 'marks', count
 /** The whole app state. Mutated in place; call `changed()` after edits. */
 export const S: AppState = {
   places: [],
+  visits: [],
   exps: [],
   trips: [],
   marks: emptyMarks(),
@@ -28,6 +30,9 @@ export function setStore(s: Store) {
 /** Fill in anything missing after loading or importing. */
 export function fixS(s: AppState = S) {
   s.places = s.places || [];
+  for (const p of s.places) if (p.wishlist == null) p.wishlist = isWishlist(p);
+  // Data from before visits existed (v1 local snapshot): one visit per place from its own fields.
+  if (!Array.isArray(s.visits)) s.visits = s.places.map((p) => legacyVisit(p)).filter((v) => v !== null);
   s.exps = s.exps || [];
   s.trips = s.trips || [];
   s.marks = s.marks || ({} as AppState['marks']);
@@ -44,11 +49,15 @@ export function fixS(s: AppState = S) {
 
 /** Replace the in-memory state, e.g. from the stored snapshot. */
 export function setState(j: Partial<AppState>) {
-  for (const k of ['places', 'exps', 'trips', 'marks', 'cfg'] as const) if (j[k] !== undefined) (S as unknown as Record<string, unknown>)[k] = j[k];
+  // A snapshot from before visits existed: let fixS rebuild visits from the place fields.
+  if (j.places !== undefined && j.visits === undefined) (S as Partial<AppState>).visits = undefined;
+  for (const k of ['places', 'visits', 'exps', 'trips', 'marks', 'cfg'] as const) if (j[k] !== undefined) (S as unknown as Record<string, unknown>)[k] = j[k];
   fixS();
 }
 
 export function derive() {
+  // Place status, dates and totals come from its visits.
+  applySummaries(S.places, S.visits);
   Object.assign(D, computeDerived(S.places, S.marks, (k) => Geo.a1ByK.get(k)?.properties.c));
 }
 
@@ -74,10 +83,17 @@ export function upsert<K extends Kind>(kind: K, obj: AppState[K][number]) {
   changed();
 }
 export function removeItem(kind: Kind, id: string) {
+  if (kind === 'places') {
+    // The database cascades too; doing it here keeps the screen and Local mode right.
+    for (const v of S.visits) if (v.placeId === id) store.delete(v.id, 'visits');
+    S.visits = S.visits.filter((v) => v.placeId !== id);
+  }
+  if (kind === 'trips') for (const v of S.visits) if (v.tripId === id) v.tripId = ''; // server: on delete set null
   (S[kind] as AnyDoc[]) = (S[kind] as AnyDoc[]).filter((x) => x.id !== id);
   store.delete(id, kind);
   changed();
 }
+export const visitsOf = (placeId: string) => S.visits.filter((v) => v.placeId === placeId);
 export function saveMarks() {
   store.put(S.marks);
   changed();

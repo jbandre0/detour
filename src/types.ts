@@ -17,6 +17,8 @@ interface Doc {
 
 export interface Place extends Doc {
   type: 'place';
+  /** On the wishlist ("want"). Ignored once the place has visits. Missing in v1 files: tier === 'want'. */
+  wishlist?: boolean;
   name: string;
   /** ADM0_A3, e.g. SWE */
   country: string;
@@ -25,11 +27,15 @@ export interface Place extends Doc {
   regionName: string;
   lon: number | null;
   lat: number | null;
-  tier: Status;
+  // ---- Summary of this place's visits (src/state/summary.ts). Derived, never saved directly.
+  // Kept on the place so the map, Rank, Stats and v1 backups keep working.
+  /** Best visit tier; 'want' if on the wishlist with no visits; '' if neither. */
+  tier: Status | '';
   firstVisit: string;
   lastVisit: string;
-  /** Legacy data stores numbers as strings. Normalizing is a Phase 2 importer job. */
+  /** Total nights over non-lived visits ('' if none recorded). */
   nights: string | number;
+  /** Total time lived, split into years + months (months may be decimal). */
   years?: string | number;
   months?: string | number;
   ratings: Record<string, number>;
@@ -50,6 +56,23 @@ export interface Experience extends Doc {
   score: string;
   notes: string;
   tags: string[];
+}
+
+/** One time you were somewhere. A place's status is its best visit tier. */
+export interface Visit extends Doc {
+  type: 'visit';
+  placeId: string;
+  /** '' = not part of a trip */
+  tripId: string;
+  tier: Tier;
+  /** YYYY-MM-DD or '' */
+  start: string;
+  end: string;
+  /** Used when tier != live. */
+  nights: string | number;
+  /** Total months lived, used when tier == live. Decimals allowed (4.5). Shown as years + months. */
+  monthsLived: string | number;
+  notes: string;
 }
 
 export interface Trip extends Doc {
@@ -81,11 +104,12 @@ export interface Settings extends Doc {
   currency: string;
 }
 
-export type AnyDoc = Place | Experience | Trip | Marks | Settings;
+export type AnyDoc = Place | Visit | Experience | Trip | Marks | Settings;
 
 /** Whole app state. */
 export interface AppState {
   places: Place[];
+  visits: Visit[];
   exps: Experience[];
   trips: Trip[];
   marks: Marks;
@@ -93,14 +117,16 @@ export interface AppState {
 }
 
 /** Collections that hold lists of docs. */
-export type Kind = 'places' | 'exps' | 'trips';
+export type Kind = 'places' | 'visits' | 'exps' | 'trips';
 
 /** Backup file, docs/LEGACY-FORMAT.md. Fields are optional because files come from outside. */
 export interface Backup {
   app?: 'detour';
+  /** 1 = visit data on the place only; 2 = also a `visits` array (place fields are its summary). */
   version?: number;
   exported?: string;
   places: Place[];
+  visits?: Visit[];
   exps?: Experience[];
   trips?: Trip[];
   marks?: Partial<Marks>;

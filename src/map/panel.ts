@@ -1,9 +1,10 @@
 import { html, nothing, render } from 'lit-html';
 import { STATUS_CHOICES, TIERS, TLABEL } from '../constants';
-import { D, placeById, S, saveMarks } from '../state/state';
+import { D, S, saveMarks } from '../state/state';
 import type { Status } from '../types';
 import { toast } from '../ui/toast';
 import { placeModal } from '../views/places';
+import { openPlace } from '../views/place';
 import { $ } from '../utils/dom';
 import { cn, Geo, type GFeature } from './geo';
 import { clearSel, M } from './mapState';
@@ -102,7 +103,7 @@ export function panel() {
       ps.length
         ? html`<div class="lbl">Your places here</div>${ps.map(
             (p) =>
-              html`<div class="rg" style="grid-template-columns:1fr auto"><span style="cursor:pointer;font-weight:700" @click=${() => guard(() => placeModal(placeById(p.id)))}>${p.name}</span><span class="s" style="color:var(--muted);font-size:12px">${TLABEL[p.tier] || ''}</span></div>`,
+              html`<div class="rg" style="grid-template-columns:1fr auto"><span style="cursor:pointer;font-weight:700" @click=${() => guard(() => openPlace(p.id))}>${p.name}</span><span class="s" style="color:var(--muted);font-size:12px">${p.tier ? TLABEL[p.tier] : ''}</span></div>`,
           )}`
         : nothing
     }`,

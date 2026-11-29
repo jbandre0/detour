@@ -4,12 +4,12 @@ import { eloUpdate } from '../state/elo';
 import { S, store } from '../state/state';
 import type { Place } from '../types';
 import { $ } from '../utils/dom';
-import { placeModal } from './places';
+import { openPlace } from './place';
 
 let duel: [Place, Place] | null = null;
 
 function pickDuel() {
-  const ps = S.places.filter((p) => p.tier !== 'want');
+  const ps = S.places.filter((p) => p.tier && p.tier !== 'want');
   if (ps.length < 2) {
     duel = null;
     return;
@@ -40,7 +40,7 @@ function vote(winId: string) {
 }
 
 export function renderRank() {
-  const ps = S.places.filter((p) => p.tier !== 'want');
+  const ps = S.places.filter((p) => p.tier && p.tier !== 'want');
   if (!duel || !ps.find((p) => p.id === duel![0].id) || !ps.find((p) => p.id === duel![1].id)) pickDuel();
   const rk = ps.filter((p) => p.matches > 0).sort((a, b) => b.elo - a.elo);
   render(
@@ -53,7 +53,7 @@ export function renderRank() {
     }${
       rk.length
         ? html`<div class="grp">Your ranking</div>${rk.map(
-            (p, i) => html`<div class="card" @click=${() => placeModal(p)}><div class="score mono" style="text-align:left;min-width:34px">${i + 1}</div><div class="grow"><div class="t">${p.name}</div><div class="s">${cn(p.country) + ' · ' + p.matches + ' match' + (p.matches > 1 ? 'es' : '')}</div></div><div class="s mono">${p.elo}</div></div>`,
+            (p, i) => html`<div class="card" @click=${() => openPlace(p.id)}><div class="score mono" style="text-align:left;min-width:34px">${i + 1}</div><div class="grow"><div class="t">${p.name}</div><div class="s">${cn(p.country) + ' · ' + p.matches + ' match' + (p.matches > 1 ? 'es' : '')}</div></div><div class="s mono">${p.elo}</div></div>`,
           )}<div style="margin-top:10px"><button class="btn ghost sm" @click=${() => {
             S.places.forEach((p) => {
               p.elo = 1500;

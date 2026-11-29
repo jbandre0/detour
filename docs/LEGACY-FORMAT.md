@@ -1,4 +1,4 @@
-# Backup / legacy data format (v1)
+# Backup / legacy data format (v1, v2)
 
 Produced by Settings > Download backup, both in the artifact and in this repo. Any new version of
 Detour must be able to import this file. `data-import/yasin-detour-backup-2026-11-28.json` is a real one.
@@ -20,6 +20,15 @@ Detour must be able to import this file. `data-import/yasin-detour-backup-2026-1
 ```
 
 Tier values: `want | layover | day | stay | live`.
+
+**v2** (Phase 3, `version: 2`) is v1 plus a `visits` array. Place `tier`, `firstVisit`, `lastVisit`,
+`nights`, `years`, `months` are still written, as a summary of the place's visits, so v1 readers
+keep working; places also get `wishlist: boolean`. Importers use `visits` when present, otherwise
+they make one visit per place from the v1 fields (id `place:<place id>`).
+
+## Visit (v2)
+`{id, type:"visit", placeId, tripId ("" = none), tier (layover|day|stay|live), start, end, nights, monthsLived, notes}`
+`monthsLived` = total months lived (decimals allowed), used when tier is `live`; `nights` otherwise.
 
 ## Place
 | field | type | notes |
@@ -48,9 +57,10 @@ Tier values: `want | layover | day | stay | live`.
 `{id, type:"trip", name, start, end, placeIds[], transport, cost, currency, languages[], words, notes}`
 `notes` is the trip journal.
 
-## Mapping to the Supabase schema (Phase 2, `src/state/importer.ts`)
-- Place -> `detour_places` row (`legacy_id` = old id). Tier and visit data stay on the row:
-  tier, first_visit, last_visit, nights, years, months. If tier is `want`: `wishlist = true`, `tier = null`.
+## Mapping to the Supabase schema (`src/state/importer.ts`)
+- Place -> `detour_places` row (`legacy_id` = old id), `wishlist` = tier was `want`.
+- Visits -> `detour_visits` (v2 `visits`, or one per v1 place with `legacy_id = 'place:<place row id>'`,
+  the same scheme `0002_visits.sql` used, so nothing duplicates). `months_lived = years*12 + months`.
 - Experience -> `detour_experiences` (`placeId` resolved to the new place id; `score` -> `details`).
 - Trip -> `detour_trips` (`placeIds` resolved, order kept in `place_ids uuid[]`; `notes` -> `journal`).
 - marks.countries -> `detour_country_marks`; marks.regions -> `detour_region_marks`.
@@ -58,5 +68,4 @@ Tier values: `want | layover | day | stay | live`.
 - Empty strings become NULL; numeric strings become numbers; invalid dates become NULL.
 - Idempotent: an id that is already a row id, or matches a row's `legacy_id`, reuses that row.
 
-Phase 3 moves visit data to `detour_visits` (months_lived = years*12 + months) and trip order to
-`detour_trip_places` (position = array index).
+Trip order stays in `detour_trips.place_ids` (decided in Phase 3: no join table).

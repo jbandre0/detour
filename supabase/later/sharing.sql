@@ -1,7 +1,6 @@
--- OPTIONAL, Phase 5: let brothers see each other's maps (read-only). Not applied in Phase 2.
+-- OPTIONAL, Phase 5 (number it after the last migration when applied): let brothers see each other's maps (read-only). Not applied in Phase 2.
 -- Owner grants a viewer read access; viewer can then read the owner's rows. Nobody can write
 -- someone else's data. Shared Supabase project: every object keeps the `detour_` prefix.
--- If Phase 3 has added detour_visits / detour_trip_places by then, add read policies for them too.
 
 create table detour_shares (
   owner_id   uuid not null references auth.users on delete cascade default auth.uid(),
@@ -21,6 +20,7 @@ $$;
 -- Read policies alongside the owner-only ones from 0001 (policies are OR'ed).
 create policy detour_shared_read_settings      on detour_settings      for select to authenticated using (detour_can_view(user_id));
 create policy detour_shared_read_places        on detour_places        for select to authenticated using (detour_can_view(user_id));
+create policy detour_shared_read_visits       on detour_visits        for select to authenticated using (detour_can_view(user_id));
 create policy detour_shared_read_trips         on detour_trips         for select to authenticated using (detour_can_view(user_id));
 create policy detour_shared_read_experiences   on detour_experiences   for select to authenticated using (detour_can_view(user_id));
 create policy detour_shared_read_country_marks on detour_country_marks for select to authenticated using (detour_can_view(user_id));

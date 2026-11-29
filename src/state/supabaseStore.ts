@@ -12,20 +12,24 @@ import {
   rowToPlace,
   rowToSettings,
   rowToTrip,
+  rowToVisit,
   rowsToMarks,
   settingsToRow,
   tripToRow,
+  visitToRow,
   type CountryMarkRow,
   type ExpRow,
   type PlaceRow,
+  type PlaceSummaryRow,
   type RegionMarkRow,
   type SettingsRow,
   type TripRow,
+  type VisitRow,
 } from './rows';
 import type { ImportResult, Store, StoreMode } from './store';
 import { copyMarks, diffRecord, isProtected, key, mergeDocs, mergeRecord, type Protect } from './sync';
 
-type DocKind = 'places' | 'trips' | 'exps';
+type DocKind = Kind;
 /** One queued change. Doc and settings payloads are read from the app state at push time. */
 type Op =
   | { t: 'doc'; kind: DocKind; id: string; del?: boolean }
@@ -38,7 +42,7 @@ interface Entry {
   at: number;
 }
 
-const KIND_OF_TYPE: Record<string, DocKind> = { place: 'places', trip: 'trips', exp: 'exps' };
+const KIND_OF_TYPE: Record<string, DocKind> = { place: 'places', visit: 'visits', trip: 'trips', exp: 'exps' };
 const CHUNK = 500;
 const PAGE = 1000;
 
@@ -105,7 +109,8 @@ export class SupabaseStore implements Store {
     }
     try {
       const j = JSON.parse(localStorage.getItem(this.cacheKey) || 'null') as Partial<AppState> | null;
-      if (j && Array.isArray(j.places)) {
+      // Caches from before visits existed are dropped: the first fetch rebuilds everything.
+      if (j && Array.isArray(j.places) && Array.isArray(j.visits)) {
         if (j.marks) this.marksShadow = copyMarks(j.marks as AppState['marks']);
         return j;
       }
@@ -209,8 +214,9 @@ export class SupabaseStore implements Store {
     this.busy = true;
     this.emitStatus();
     try {
-      const [places, trips, exps, cfgRows, mc, mr] = await Promise.all([
-        this.selectAll<PlaceRow>(TABLE.places),
+      const [places, visits, trips, exps, cfgRows, mc, mr] = await Promise.all([
+        this.selectAll<PlaceSummaryRow>(TABLE.placeSummary),
+        this.selectAll<VisitRow>(TABLE.visits),
         this.selectAll<TripRow>(TABLE.trips),
         this.selectAll<ExpRow>(TABLE.exps),
         this.selectAll<SettingsRow>(TABLE.settings, '*', 'user_id'),
@@ -240,6 +246,7 @@ export class SupabaseStore implements Store {
 
       const snapshot: Partial<AppState> = {
         places: mergeDocs(S.places, places.map(rowToPlace), (id) => key.doc('places', id), p),
+        visits: mergeDocs(S.visits, visits.map(rowToVisit), (id) => key.doc('visits', id), p),
         trips: mergeDocs(S.trips, trips.map(rowToTrip), (id) => key.doc('trips', id), p),
         exps: mergeDocs(S.exps, exps.map(rowToExp), (id) => key.doc('exps', id), p),
         marks,
@@ -303,9 +310,14 @@ export class SupabaseStore implements Store {
         if (e && this.outbox.get(k)?.seq === e.seq) this.outbox.delete(k);
       }
     };
-    const byId = { places: new Map(S.places.map((d) => [d.id, d])), trips: new Map(S.trips.map((d) => [d.id, d])), exps: new Map(S.exps.map((d) => [d.id, d])) };
-    const ups: Record<DocKind, [string, PlaceRow | TripRow | ExpRow][]> = { places: [], trips: [], exps: [] };
-    const dels: Record<DocKind, [string, string][]> = { places: [], trips: [], exps: [] };
+    const byId = {
+      places: new Map(S.places.map((d) => [d.id, d])),
+      visits: new Map(S.visits.map((d) => [d.id, d])),
+      trips: new Map(S.trips.map((d) => [d.id, d])),
+      exps: new Map(S.exps.map((d) => [d.id, d])),
+    };
+    const ups: Record<DocKind, [string, PlaceRow | VisitRow | TripRow | ExpRow][]> = { places: [], visits: [], trips: [], exps: [] };
+    const dels: Record<DocKind, [string, string][]> = { places: [], visits: [], trips: [], exps: [] };
     const mcUp: [string, CountryMarkRow][] = [];
     const mrUp: [string, RegionMarkRow][] = [];
     const mcDel: [string, string][] = [];
@@ -323,6 +335,7 @@ export class SupabaseStore implements Store {
         if (!d) stale.push(k); // removed since: nothing to write
         else if (op.kind === 'places') ups.places.push([k, placeToRow(d as AppState['places'][number], this.userId)]);
         else if (op.kind === 'trips') ups.trips.push([k, tripToRow(d as AppState['trips'][number], this.userId)]);
+        else if (op.kind === 'visits') ups.visits.push([k, visitToRow(d as AppState['visits'][number], this.userId)]);
         else ups.exps.push([k, expToRow(d as AppState['exps'][number], this.userId)]);
       }
     }
@@ -336,10 +349,12 @@ export class SupabaseStore implements Store {
       // Parents before children (experiences reference places), children deleted first.
       done(await this.write(ups.places, TABLE.places, 'id'));
       done(await this.write(ups.trips, TABLE.trips, 'id'));
+      done(await this.write(ups.visits, TABLE.visits, 'id'));
       done(await this.write(ups.exps, TABLE.exps, 'id'));
       done(await this.write(mcUp, TABLE.countryMarks, 'user_id,country_code', 'country_code'));
       done(await this.write(mrUp, TABLE.regionMarks, 'user_id,region_key', 'region_key'));
       done(await this.remove(dels.exps, TABLE.exps, 'id'));
+      done(await this.remove(dels.visits, TABLE.visits, 'id'));
       done(await this.remove(dels.trips, TABLE.trips, 'id'));
       done(await this.remove(dels.places, TABLE.places, 'id'));
       done(await this.remove(mcDel, TABLE.countryMarks, 'country_code'));
@@ -407,7 +422,12 @@ export class SupabaseStore implements Store {
 
     const index = async (table: string): Promise<IdIndex> =>
       new Map((await this.selectAll<{ id: string; legacy_id: string | null }>(table, 'id,legacy_id')).map((r) => [r.id, r.legacy_id]));
-    const existing: Existing = { places: await index(TABLE.places), trips: await index(TABLE.trips), exps: await index(TABLE.exps) };
+    const existing: Existing = {
+      places: await index(TABLE.places),
+      visits: await index(TABLE.visits),
+      trips: await index(TABLE.trips),
+      exps: await index(TABLE.exps),
+    };
     const rows = mapBackup(b, existing, { userId: this.userId, replace, newId });
 
     const up = async (table: string, items: object[], onConflict: string) => {
@@ -420,6 +440,7 @@ export class SupabaseStore implements Store {
     if (rows.settings) await up(TABLE.settings, [rows.settings], 'user_id');
     await up(TABLE.places, rows.places, 'id');
     await up(TABLE.trips, rows.trips, 'id');
+    await up(TABLE.visits, rows.visits, 'id');
     await up(TABLE.exps, rows.exps, 'id');
     await up(TABLE.countryMarks, rows.countryMarks, 'user_id,country_code');
     await up(TABLE.regionMarks, rows.regionMarks, 'user_id,region_key');
@@ -434,6 +455,7 @@ export class SupabaseStore implements Store {
       const keep = (rs: { id: string }[]) => new Set(rs.map((r) => r.id));
       const gone = (idx: IdIndex, k: Set<string>) => [...idx.keys()].filter((id) => !k.has(id));
       await del(TABLE.exps, 'id', gone(existing.exps, keep(rows.exps)));
+      await del(TABLE.visits, 'id', gone(existing.visits, keep(rows.visits)));
       await del(TABLE.trips, 'id', gone(existing.trips, keep(rows.trips)));
       await del(TABLE.places, 'id', gone(existing.places, keep(rows.places)));
       const mcKeep = new Set(rows.countryMarks.map((r) => r.country_code));
@@ -447,9 +469,10 @@ export class SupabaseStore implements Store {
     await this.refresh();
     return {
       places: rows.places.length,
+      visits: rows.visits.length,
       trips: rows.trips.length,
       exps: rows.exps.length,
-      created: rows.created.places + rows.created.trips + rows.created.exps,
+      created: rows.created.places + rows.created.visits + rows.created.trips + rows.created.exps,
     };
   }
 

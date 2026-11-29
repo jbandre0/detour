@@ -24,10 +24,10 @@ npm run preview
 |---|---|
 | `src/main.ts` | Boot: load saved state, load map data, wire redraw-on-change |
 | `src/types.ts`, `src/constants.ts` | Place/Experience/Trip/Marks/Settings types (match LEGACY-FORMAT.md), tiers, categories |
-| `src/state/` | `state.ts` (S, D, `changed()`, upsert, `setStore`), `store.ts` (Store interface), `localStore.ts`, `supabaseStore.ts` (outbox, refetch, import), `rows.ts` (pure doc<->row + normalizing), `sync.ts` (pure last-write-wins merge), `importer.ts` (pure backup->rows), `derive.ts` (pure), `elo.ts`, `backup.ts` |
+| `src/state/` | `state.ts` (S, D, `changed()`, upsert, `setStore`), `store.ts` (Store interface), `localStore.ts`, `supabaseStore.ts` (outbox, refetch, import), `rows.ts` (pure doc<->row + normalizing), `sync.ts` (pure last-write-wins merge), `importer.ts` (pure backup->rows), `summary.ts` (pure place status from visits, mirrors the SQL view), `derive.ts` (pure), `elo.ts`, `backup.ts` |
 | `src/supabase.ts`, `src/ui/auth.ts` | Supabase client (PKCE magic link), sign-in screen, sign out |
 | `src/map/` | `geo.ts` (load/lookups), `render.ts` (canvas draw/resize), `hit.ts`, `panel.ts` (side panel, legend, search), `viewbar.ts`, `mapState.ts` |
-| `src/views/` | One file per tab: places, log, trips, rank, stats, settings (each has its modal) |
+| `src/views/` | One file per tab: places, log, trips, rank, stats, settings (each has its modal). `place.ts`: place page `#places/<id>` + visit editor |
 | `src/ui/` | modal, toast, status, tabs, tagPicker, radar |
 | `tests/` | Vitest tests. `tests/fixtures/sample-backup.json` is synthetic data in the backup format |
 | `src/style.css` | All styles (CSS variables, light + dark) |
@@ -38,7 +38,8 @@ npm run preview
 | `data-import/*.json` | Yasin's real data. **Local only, gitignored, never commit** (repo is public). Import via Settings > Restore |
 | `reference/artifact-v8-single-file.html` | The last published artifact, everything inlined. Reference only |
 | `supabase/migrations/0001_init.sql` | Phase 2 schema: `detour_*` tables in a Supabase project SHARED with Daftar. Owner-only RLS |
-| `supabase/later/0002_sharing.sql` | Optional brother-to-brother map sharing (Phase 5) |
+| `supabase/migrations/0002_visits.sql`, `0003_drop_place_visit_columns.sql` | Phase 3a: visits table + `detour_place_summary` view; then drop the old place columns (run 0003 only after the new app is live) |
+| `supabase/later/sharing.sql` | Optional brother-to-brother map sharing (Phase 5) |
 | `docs/PLAN.md` | Phases, scope, model recommendations |
 | `docs/PROMPTS.md` | Paste-ready prompts for each phase |
 | `docs/LEGACY-FORMAT.md` | The backup JSON format. This is the import contract, keep it working |
@@ -54,7 +55,10 @@ Tabs: Map, Places, Log (experiences), Trips, Rank (head-to-head Elo), Stats, Set
   `LocalStore` keeps everything in `localStorage` key `detour.v1` ("Local mode").
 - Shared Supabase project: every Detour object is prefixed `detour_`, no triggers on `auth.users`,
   the settings row is created lazily by the app. Doc ids are uuids (`newId()`); legacy ids live in `legacy_id`.
-- Phase 2 keeps tier + visit dates on `detour_places` (`want` = `wishlist=true, tier=null`).
+- Visits (Phase 3): `S.visits` / `detour_visits`. A place's `tier`, `firstVisit`, `lastVisit`, `nights`,
+  `years`, `months` are a DERIVED summary of its visits (`applySummaries` in `derive()`), never saved;
+  `wishlist` is saved and only counts while a place has no visits. Places are read through the
+  `detour_place_summary` view. Lived time is stored as `monthsLived` and shown as years + months.
 - `computeDerived()` (pure, `state/derive.ts`) builds `D = {cty, reg, cReg}`: best tier per country and per region from places +
   manual marks, plus count of visited regions per country. `changed()` re-derives, then runs the `onChange` listeners (map redraw + active tab).
 - `Map_`: canvas map (d3 Natural Earth projection + d3-zoom). Panel on the right for marking.

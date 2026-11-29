@@ -1,10 +1,14 @@
 import { fixS, S, store } from './state';
+import { legacyVisit } from './summary';
 import type { AppState, Backup } from '../types';
 
-/** Backup JSON, docs/LEGACY-FORMAT.md v1. */
+/**
+ * Backup JSON, docs/LEGACY-FORMAT.md v2: the v1 shape (places still carry tier, dates and totals,
+ * as a summary of their visits, so v1 readers keep working) plus a `visits` array.
+ */
 export function exportData(s: AppState = S): string {
   return JSON.stringify(
-    { app: 'detour', version: 1, exported: new Date().toISOString(), places: s.places, exps: s.exps, trips: s.trips, marks: s.marks, cfg: s.cfg },
+    { app: 'detour', version: 2, exported: new Date().toISOString(), places: s.places, visits: s.visits, exps: s.exps, trips: s.trips, marks: s.marks, cfg: s.cfg },
     null,
     1,
   );
@@ -24,8 +28,11 @@ export function parseBackup(txt: string): { backup: Backup } | { error: string }
 
 /** Merge a backup into the current state, or replace everything with it. */
 export function applyBackup(j: Backup, replace: boolean) {
-  const mergeK = (k: 'places' | 'exps' | 'trips', t: 'place' | 'exp' | 'trip') => {
-    const inc = ((j[k] || []) as { id: string }[]).map((o) => Object.assign({}, o, { type: t }));
+  // v1 files: one visit per place from the place's own fields.
+  const visits = Array.isArray(j.visits) ? j.visits : (j.places || []).map((p) => legacyVisit(p)).filter((v) => v !== null);
+  const src = { ...j, visits };
+  const mergeK = (k: 'places' | 'visits' | 'exps' | 'trips', t: 'place' | 'visit' | 'exp' | 'trip') => {
+    const inc = ((src[k] || []) as { id: string }[]).map((o) => Object.assign({}, o, { type: t }));
     const cur = S[k] as { id: string }[];
     if (replace) {
       cur.forEach((o) => store.delete(o.id, k));
@@ -40,6 +47,7 @@ export function applyBackup(j: Backup, replace: boolean) {
     });
   };
   mergeK('places', 'place');
+  mergeK('visits', 'visit');
   mergeK('exps', 'exp');
   mergeK('trips', 'trip');
   if (j.marks) {

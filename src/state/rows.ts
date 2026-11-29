@@ -3,10 +3,14 @@
 // empty strings become null, numeric strings become numbers, invalid dates become null.
 
 import { DEFAULT_AXES } from '../constants';
-import type { Axis, Experience, Marks, Place, Settings, Status, Tier, Trip } from '../types';
+import type { Axis, Experience, Marks, Place, Settings, Status, Tier, Trip, Visit } from '../types';
+import { splitMonths } from './summary';
 
 export const TABLE = {
   places: 'detour_places',
+  /** Read places through the summary view (0002_visits.sql); write to detour_places. */
+  placeSummary: 'detour_place_summary',
+  visits: 'detour_visits',
   trips: 'detour_trips',
   exps: 'detour_experiences',
   settings: 'detour_settings',
@@ -84,17 +88,36 @@ export interface PlaceRow {
   lat: number | null;
   lon: number | null;
   wishlist: boolean;
-  tier: Tier | null;
-  first_visit: string | null;
-  last_visit: string | null;
-  nights: number | null;
-  years: number | null;
-  months: number | null;
   ratings: Record<string, number>;
   notes: string | null;
   tags: string[];
   elo: number;
   matches: number;
+  updated_at: string;
+}
+
+/** A row of detour_place_summary: the place plus its visit summary. */
+export interface PlaceSummaryRow extends PlaceRow {
+  best_tier: Tier | null;
+  first_visit: string | null;
+  last_visit: string | null;
+  total_nights: number | null;
+  total_months: number | null;
+  visit_count: number;
+}
+
+export interface VisitRow {
+  id: string;
+  user_id: string;
+  legacy_id: string | null;
+  place_id: string;
+  trip_id: string | null;
+  tier: Tier;
+  start_date: string | null;
+  end_date: string | null;
+  nights: number | null;
+  months_lived: number | null;
+  notes: string | null;
   updated_at: string;
 }
 
@@ -153,9 +176,8 @@ export interface RegionMarkRow {
 
 // ---- docs -> rows ------------------------------------------------------------------------------
 
+/** Visit data is not written here: it lives in detour_visits (Phase 3). */
 export function placeToRow(p: Place, userId: string, legacyId: string | null = null): PlaceRow {
-  const want = p.tier === 'want';
-  const tier = TIER_SET.has(p.tier as string) ? (p.tier as Tier) : null;
   return {
     id: p.id,
     user_id: userId,
@@ -166,19 +188,33 @@ export function placeToRow(p: Place, userId: string, legacyId: string | null = n
     region_name: str(p.regionName),
     lat: num(p.lat),
     lon: num(p.lon),
-    wishlist: want,
-    tier: want ? null : tier,
-    first_visit: date(p.firstVisit),
-    last_visit: date(p.lastVisit),
-    nights: int(p.nights),
-    years: num(p.years),
-    months: num(p.months),
+    wishlist: p.wishlist != null ? !!p.wishlist : p.tier === 'want',
     ratings: ratingsOf(p.ratings),
     notes: str(p.notes),
     tags: strArr(p.tags),
     elo: int(p.elo) ?? 1500,
     matches: int(p.matches) ?? 0,
     updated_at: iso(p._t),
+  };
+}
+
+export const isTier = (t: unknown): t is Tier => typeof t === 'string' && TIER_SET.has(t);
+
+export function visitToRow(v: Visit, userId: string, legacyId: string | null = null): VisitRow {
+  const live = v.tier === 'live';
+  return {
+    id: v.id,
+    user_id: userId,
+    legacy_id: legacyId,
+    place_id: v.placeId,
+    trip_id: isUuid(v.tripId) ? v.tripId : null,
+    tier: isTier(v.tier) ? v.tier : 'stay',
+    start_date: date(v.start),
+    end_date: date(v.end),
+    nights: live ? null : int(v.nights),
+    months_lived: live ? num(v.monthsLived) : null,
+    notes: str(v.notes),
+    updated_at: iso(v._t),
   };
 }
 
@@ -247,7 +283,9 @@ export const isStatus = (s: unknown): s is Status => typeof s === 'string' && ST
 
 // ---- rows -> docs (always fresh objects: never hand client-library objects to the app) ---------
 
-export function rowToPlace(r: PlaceRow): Place {
+/** From the summary view. The summary fields are recomputed from visits on every change anyway. */
+export function rowToPlace(r: PlaceSummaryRow): Place {
+  const lived = r.total_months == null ? null : splitMonths(Number(r.total_months));
   return {
     id: r.id,
     type: 'place',
@@ -257,17 +295,34 @@ export function rowToPlace(r: PlaceRow): Place {
     regionName: s0(r.region_name),
     lat: r.lat,
     lon: r.lon,
-    tier: r.wishlist || !r.tier ? 'want' : r.tier,
+    wishlist: r.wishlist,
+    tier: r.best_tier ?? (r.wishlist ? 'want' : ''),
     firstVisit: s0(r.first_visit),
     lastVisit: s0(r.last_visit),
-    nights: n0(r.nights),
-    years: n0(r.years),
-    months: n0(r.months),
+    nights: n0(r.total_nights),
+    years: lived ? lived.years : '',
+    months: lived ? lived.months : '',
     ratings: { ...(r.ratings || {}) },
     notes: s0(r.notes),
     tags: [...(r.tags || [])],
     elo: r.elo,
     matches: r.matches,
+    _t: ms(r.updated_at),
+  };
+}
+
+export function rowToVisit(r: VisitRow): Visit {
+  return {
+    id: r.id,
+    type: 'visit',
+    placeId: r.place_id,
+    tripId: s0(r.trip_id),
+    tier: r.tier,
+    start: s0(r.start_date),
+    end: s0(r.end_date),
+    nights: n0(r.nights),
+    monthsLived: r.months_lived == null ? '' : Number(r.months_lived),
+    notes: s0(r.notes),
     _t: ms(r.updated_at),
   };
 }

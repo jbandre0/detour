@@ -5,6 +5,7 @@ export type StoreMode = 'local' | 'cloud' | 'offline';
 
 export interface ImportResult {
   places: number;
+  visits: number;
   trips: number;
   exps: number;
   /** Rows that did not exist before. Running the same file again gives 0. */

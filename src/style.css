@@ -130,3 +130,19 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .vs small{display:block;font-family:'DM Sans';font-size:13px;color:var(--muted);margin-top:4px}
 .mono{font-variant-numeric:tabular-nums}
 .grp{font-family:'Fraunces',serif;font-size:18px;margin:18px 0 8px;color:var(--muted)}
+/* Place page */
+.phead{display:flex;gap:12px;align-items:flex-start;margin:4px 0 10px}
+.phead .grow{flex:1;min-width:0}
+.phead h2{font-family:'Fraunces',serif;font-size:30px;line-height:1.15}
+.phead .s{color:var(--muted);font-size:14px;margin-top:2px}
+.acts-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.vrow{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.sec h3+.vrow{border-top:0}
+.vrow:hover .grow>div:first-child{text-decoration:underline;text-decoration-color:var(--line)}
+.vrow .grow{flex:1;min-width:0}
+.vrow .s{color:var(--muted);font-size:13px}
+.vrow>.s:last-child{font-size:12px}
+.pill.none{background:var(--line);color:var(--muted)}
+.wl{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+.radar-wrap{display:flex;justify-content:center}
+.notes{white-space:pre-wrap}

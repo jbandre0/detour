@@ -8,6 +8,7 @@ const real = readFileSync(new URL('./fixtures/sample-backup.json', import.meta.u
 
 function reset() {
   S.places = [];
+  S.visits = [];
   S.exps = [];
   S.trips = [];
   S.marks = { id: 'marks', type: 'marks', countries: {}, regions: {} };
@@ -37,11 +38,12 @@ describe('backup', () => {
     applyBackup(p.backup, true);
     const out = JSON.parse(exportData()) as Backup & { app: string; version: number };
     expect(out.app).toBe('detour');
-    expect(out.version).toBe(1);
+    expect(out.version).toBe(2);
+    expect(out.visits!.length).toBeGreaterThan(0); // v1 places became visits
     // _t is a write timestamp the Store stamps on every put, so it is not part of the data.
     const snap = () => {
       const strip = <T extends { _t?: number }>({ _t, ...x }: T) => x;
-      return JSON.stringify({ p: S.places.map(strip), m: strip(S.marks), c: strip(S.cfg) });
+      return JSON.stringify({ p: S.places.map(strip), v: S.visits.map(strip), m: strip(S.marks), c: strip(S.cfg) });
     };
     const before = snap();
     reset();

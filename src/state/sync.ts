@@ -90,7 +90,7 @@ export const copyMarks = (m: Marks): Marks => ({
 
 /** Protect keys used by the store and the merge. */
 export const key = {
-  doc: (kind: 'places' | 'trips' | 'exps', id: string) => kind + ':' + id,
+  doc: (kind: 'places' | 'visits' | 'trips' | 'exps', id: string) => kind + ':' + id,
   cfg: 'cfg',
   country: (code: string) => 'mc:' + code,
   region: (k: string) => 'mr:' + k,
