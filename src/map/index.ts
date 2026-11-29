@@ -3,49 +3,68 @@ import { Geo, loadGeo } from './geo';
 import { click, move } from './hit';
 import { M } from './mapState';
 import { legend, initSearch, panelRefresh } from './panel';
-import { draw, readColors, resize, sched } from './render';
+import { draw, gesture, hooks, resize, sched } from './render';
 import { loadView, renderView } from './viewbar';
+import { loadParchment, buildPaper } from './decor';
+import { seedSea, startFx } from './fx';
 import { $ } from '../utils/dom';
 
-export { Geo, loadGeo, resize, draw, legend, panelRefresh };
+export { Geo, loadGeo, resize, draw, legend, panelRefresh, sched };
 
-/** Wire up the canvas: zoom, pointer events, resize, dark-mode colors, view bar, search. */
+/** Wire up the chart: zoom/pan on the container, pointer events, resize, fonts, parchment. */
 export function initMap() {
-  const cv = $<HTMLCanvasElement>('#map');
-  M.ctx = cv.getContext('2d');
-  M.zoom = d3.zoom<HTMLCanvasElement, unknown>().scaleExtent([1, 160]).on('zoom', (e) => {
+  const box = $('#mapbox');
+  M.ctx = $<HTMLCanvasElement>('#map').getContext('2d');
+  M.fctx = $<HTMLCanvasElement>('#fx').getContext('2d');
+  M.zoom = d3.zoom<HTMLCanvasElement, unknown>().scaleExtent([1, 40]).on('zoom', (e) => {
     M.t = e.transform;
-    sched();
+    if (e.sourceEvent) M.moved = true;
+    gesture();
   });
-  d3.select(cv).call(M.zoom).on('dblclick.zoom', null);
+  d3.select(box as unknown as HTMLCanvasElement).call(M.zoom).on('dblclick.zoom', null);
+  const pos = (e: MouseEvent) => {
+    const r = box.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top] as const;
+  };
   let down: [number, number] | null = null;
-  cv.addEventListener('pointerdown', (e) => {
+  box.addEventListener('pointerdown', (e) => {
     down = [e.clientX, e.clientY];
+    box.classList.add('drag');
   });
-  cv.addEventListener('click', (e) => {
+  window.addEventListener('pointerup', () => box.classList.remove('drag'));
+  box.addEventListener('click', (e) => {
     if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
-    const r = cv.getBoundingClientRect();
-    click(e.clientX - r.left, e.clientY - r.top);
+    click(...pos(e));
   });
-  cv.addEventListener('mousemove', (e) => {
-    const r = cv.getBoundingClientRect();
-    move(e.clientX - r.left, e.clientY - r.top);
-  });
-  cv.addEventListener('mouseleave', () => {
-    $('#tip').style.display = 'none';
+  box.addEventListener('mousemove', (e) => move(...pos(e)));
+  box.addEventListener('mouseleave', () => {
+    $('#tip').classList.remove('on');
+    M.hover = null;
   });
   new ResizeObserver(() => {
     clearTimeout(M.rt);
     M.rt = setTimeout(() => resize(), 120);
-  }).observe($('#mapbox'));
-  matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => {
-    readColors();
+  }).observe(box);
+  hooks.afterResize = seedSea;
+  // Redraw once the chart fonts and the parchment photo are in (both load asynchronously).
+  document.fonts?.load('16px "IM Fell English SC"').then(() => draw(), () => {});
+  document.fonts?.load('italic 16px "IM Fell English"').then(() => draw(), () => {});
+  loadParchment(() => {
+    if (M.W) buildPaper(M.W, M.H, M.dpr);
     draw();
   });
-  readColors();
+  const zoomBy = (f: number) => d3.select(box as unknown as HTMLCanvasElement).transition().duration(450).call(M.zoom!.scaleBy, f);
+  $('#zin').addEventListener('click', () => zoomBy(1.8));
+  $('#zout').addEventListener('click', () => zoomBy(1 / 1.8));
+  $('#zfind').addEventListener('click', () => {
+    const open = $('#msearch').classList.toggle('open');
+    if (open) $<HTMLInputElement>('#msq').focus();
+  });
+  $('#zhome').addEventListener('click', () => d3.select(box as unknown as HTMLCanvasElement).transition().duration(900).call(M.zoom!.transform, d3.zoomIdentity));
   loadView();
   renderView();
   initSearch();
+  startFx();
 }
 
 export const mapReady = () => Geo.ready;

@@ -4,6 +4,8 @@ import type { Status } from '../types';
 import type { GFeature } from './geo';
 
 export type ViewMode = 'regions' | 'countries';
+/** atlas: every country painted (Alamasim look); travels: only what you visited, by tier. */
+export type ColorMode = 'atlas' | 'travels';
 
 export interface Selection {
   /** selected country feature */
@@ -41,10 +43,23 @@ export const M = {
   raf: 0,
   mv: 0,
   rt: undefined as ReturnType<typeof setTimeout> | undefined,
-  view: { mode: 'regions' as ViewMode, tiers: new Set<Status>(VIEW_TIERS) },
+  view: { mode: 'regions' as ViewMode, tiers: new Set<Status>(VIEW_TIERS), color: 'atlas' as ColorMode },
   C: {} as Colors,
   zoom: null as d3.ZoomBehavior<HTMLCanvasElement, unknown> | null,
   ctx: null as CanvasRenderingContext2D | null,
+  /** Animated layer on top (flags, ships, hover, selection, frame). */
+  fctx: null as CanvasRenderingContext2D | null,
+  /** The zoom transform the static chart was last drawn at (CSS-transformed in between). */
+  st: d3.zoomIdentity as d3.ZoomTransform,
+  /** Projection scale (px per radian at zoom 1) and the neatline in projected px. */
+  pk: 1,
+  neat: { x0: 0, y0: 0, x1: 0, y1: 0 },
+  /** Ink lines, rebuilt on resize. */
+  paths: { coast: null as Path2D | null, borders: null as Path2D | null, inner: null as Path2D | null, land: null as Path2D | null },
+  /** Animation clock (seconds). */
+  T: 0,
+  /** The user has panned or zoomed (then resizes keep their view). */
+  moved: false,
 };
 
 export const clearSel = () => {

@@ -1,4 +1,7 @@
 import * as d3 from 'd3';
+import { html, render } from 'lit-html';
+import { TIERS } from '../constants';
+import { D } from '../state/state';
 import { cn, Geo, type GFeature } from './geo';
 import { M, clearSel } from './mapState';
 import { $ } from '../utils/dom';
@@ -66,11 +69,14 @@ export function move(px: number, py: number) {
       sched();
     }
     if (f) {
-      tip.textContent = h.reg ? h.reg.properties.n + ', ' + cn(h.reg.properties.c) : f.properties.n;
-      tip.style.display = 'block';
-      tip.style.left = Math.min(px + 14, M.W - 160) + 'px';
-      tip.style.top = py + 14 + 'px';
-    } else tip.style.display = 'none';
+      const c = h.reg ? h.reg.properties.c : f.properties.c;
+      const st = D.cty[c];
+      const sub = h.reg ? cn(c) : st && st.rank ? 'Visited · ' + TIERS[st.rank - 1].label : st && st.want ? 'On your wishlist' : 'Not yet visited';
+      render(html`${h.reg ? h.reg.properties.n : f.properties.n}<i>${sub}</i>`, tip);
+      tip.classList.add('on');
+      tip.style.left = Math.min(px + 16, M.W - 220) + 'px';
+      tip.style.top = py + 16 + 'px';
+    } else tip.classList.remove('on');
   });
 }
 
@@ -97,7 +103,7 @@ export function zoomTo(f: GFeature) {
   const b = f._bm || f._b;
   if (!b) return;
   const [x0, y0] = b[0], [x1, y1] = b[1];
-  const k = Math.max(1, Math.min(60, 0.8 / Math.max((x1 - x0) / M.W, (y1 - y0) / M.H)));
+  const k = Math.max(1, Math.min(40, 0.8 / Math.max((x1 - x0) / M.W, (y1 - y0) / M.H)));
   const tr = d3.zoomIdentity.translate(M.W / 2 - (k * (x0 + x1)) / 2, M.H / 2 - (k * (y0 + y1)) / 2).scale(k);
-  d3.select($<HTMLCanvasElement>('#map')).transition().duration(700).call(M.zoom!.transform, tr);
+  d3.select($('#mapbox') as unknown as HTMLCanvasElement).transition().duration(900).call(M.zoom!.transform, tr);
 }

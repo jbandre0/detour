@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Detour</title>
+<link rel="icon" type="image/png" href="img/icon-64.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,500&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 </head>
 <body>
 <header>
@@ -17,12 +19,18 @@
 </header>
 <main>
   <section class="view" id="v-map">
-    <div id="mapbox"><canvas id="map"></canvas></div>
+    <div id="mapbox"><canvas id="map"></canvas><canvas id="fx"></canvas></div>
     <div id="tip"></div>
-    <div class="float" id="msearch"><input type="search" id="msq" placeholder="Find a country or state/province…" autocomplete="off"><div id="sugg"></div></div>
-    <div class="float" id="vbar"></div>
-    <div class="float" id="legend"></div>
-    <div class="float" id="panel"></div>
+    <div id="cartouche"></div>
+    <div id="tools">
+      <button class="medal" id="zin" aria-label="Zoom in" title="Zoom in">+</button>
+      <button class="medal" id="zout" aria-label="Zoom out" title="Zoom out">−</button>
+      <button class="medal" id="zfind" aria-label="Find a country or province" title="Find a country or province"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button>
+      <button class="medal" id="zhome" aria-label="Whole world" title="Whole world"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+    </div>
+    <div class="slip" id="msearch"><input type="search" id="msq" placeholder="Find a country or province…" autocomplete="off"><div id="sugg"></div></div>
+    <div id="dial"></div>
+    <div class="slip" id="panel"></div>
   </section>
   <section class="view" id="v-places"><div class="wrap" id="c-places"></div></section>
   <section class="view" id="v-log"><div class="wrap" id="c-log"></div></section>

@@ -6,10 +6,14 @@ import { toast } from '../ui/toast';
 import { placeModal } from '../views/places';
 import { openPlace } from '../views/place';
 import { $ } from '../utils/dom';
+import { fmtDate } from '../utils/format';
+import { livedText } from '../state/summary';
+import { flagUrl } from './decor';
 import { cn, Geo, type GFeature } from './geo';
 import { clearSel, M } from './mapState';
 import { select, zoomTo } from './hit';
 import { draw } from './render';
+import { renderView } from './viewbar';
 
 type Choice = '' | Status;
 
@@ -50,13 +54,24 @@ export function panel() {
   const vis = uniq.filter((f) => (D.reg[f.properties.k!] || { rank: 0 }).rank > 0).length;
   const ps = S.places.filter((p) => p.country === ca);
 
+  // Your record here, from visits (Phase 3) to places in this country.
+  const pids = new Set(ps.map((p) => p.id));
+  const vs = S.visits.filter((v) => pids.has(v.placeId));
+  const nights = vs.reduce((a, v) => a + (v.tier !== 'live' && v.nights !== '' ? +v.nights || 0 : 0), 0);
+  const months = vs.reduce((a, v) => a + (v.tier === 'live' && v.monthsLived !== '' ? +v.monthsLived || 0 : 0), 0);
+  const dates = vs.flatMap((v) => [v.start, v.end]).filter(Boolean).sort();
+  const at = Geo.atlas[ca];
+  const name = cf ? cf.properties.n : r!.properties.n;
+  const status = st.rank ? TIERS[st.rank - 1].label : (st as { want?: boolean }).want ? 'On your wishlist' : 'Not yet visited';
+  const row = (k: string, v: unknown) => html`<div class="row"><dt>${k}</dt><dd>${v}</dd></div>`;
+
   const regionBlock = () => {
     if (!r) return nothing;
     const rk = r.properties.k!;
     const rt = (S.marks.regions[rk] || '') as Choice;
     const d = D.reg[rk];
-    return html`<div class="lbl">Region: ${r.properties.n}</div>${tierSeg(rt, (t) => setMark('regions', rk, t))}${
-      d && d.rank && !rt ? html`<div class="sub" style="margin-top:-8px">Shaded from a place you logged here.</div>` : nothing
+    return html`<div class="sub">Province under the finger</div><h3 class="prov">${r.properties.n}</h3>${tierSeg(rt, (t) => setMark('regions', rk, t))}${
+      d && d.rank && !rt ? html`<div class="lead-in" style="margin-top:-6px">Shaded from a place you logged here.</div>` : nothing
     }`;
   };
 
@@ -65,48 +80,57 @@ export function panel() {
     const cur = S.marks.regions[k] || '';
     const d = D.reg[k];
     const eff = cur || (d && d.rank ? TIERS[d.rank - 1].id : d && d.want ? 'want' : '');
-    return html`<div class="rg"><span style="cursor:pointer;${d && d.rank ? 'font-weight:700' : ''}" @click=${() => guard(() => {
+    return html`<li class=${d && d.rank ? 'on' : ''}><span @click=${() => guard(() => {
       M.sel.r = f;
       M.sel.pt = null;
       panel();
       draw();
       zoomTo(f);
-    })}>${f.properties.n}</span><select @change=${(e: Event) => guard(() => setMark('regions', k, (e.target as HTMLSelectElement).value as Choice))}>${STATUS_CHOICES.map(
+    })}>${f.properties.n}</span><select aria-label=${'Mark ' + f.properties.n} @change=${(e: Event) => guard(() => setMark('regions', k, (e.target as HTMLSelectElement).value as Choice))}>${STATUS_CHOICES.map(
       (t) => html`<option value=${t} .selected=${t === eff}>${t ? TLABEL[t] : '—'}</option>`,
-    )}</select></div>`;
+    )}</select></li>`;
   };
 
+  const addHere = () => guard(() => {
+    const h = M.sel;
+    const code = h.c ? h.c.properties.c : h.r!.properties.c;
+    placeModal(null, {
+      country: code,
+      regionKey: h.r ? h.r.properties.k! : '',
+      regionName: h.r ? h.r.properties.n : '',
+      lon: +h.pt![0].toFixed(4),
+      lat: +h.pt![1].toFixed(4),
+    });
+  });
+
   render(
-    html`<div style="display:flex;justify-content:space-between;gap:8px"><div><h3>${cf ? cf.properties.n : r!.properties.n}</h3><div class="sub">${(cf?.properties.ct || '') + (st.rank ? ' · ' + TIERS[st.rank - 1].label : '')}</div></div><button class="btn ghost sm" style="align-self:flex-start" @click=${() => {
+    html`<button class="xbtn" aria-label="Close" @click=${() => {
       clearSel();
       el.classList.remove('on');
       draw();
-    }}>Close</button></div>${regionBlock()}<div class="lbl">Whole country</div>${tierSeg((S.marks.countries[ca] || '') as Choice, (t) => setMark('countries', ca, t))}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button class="btn sm" @click=${() => guard(() => zoomTo(M.sel.c || Geo.a0ByC.get(M.sel.r!.properties.c) || M.sel.r!))}>Zoom to country</button>${
-      M.sel.pt
-        ? html`<button class="btn accent sm" @click=${() => guard(() => {
-            const h = M.sel;
-            const cf2 = (h.c || Geo.a0ByC.get(h.r!.properties.c))!;
-            placeModal(null, {
-              country: cf2.properties.c,
-              regionKey: h.r ? h.r.properties.k! : '',
-              regionName: h.r ? h.r.properties.n : '',
-              lon: +h.pt![0].toFixed(4),
-              lat: +h.pt![1].toFixed(4),
-            });
-          })}>Add a place here</button>`
-        : nothing
-    }</div>${
-      uniq.length
-        ? html`<div class="lbl">Regions: ${vis} of ${uniq.length}</div><div class="prog"><i style="width:${(100 * vis) / uniq.length}%"></i></div>${uniq.map(regionRow)}`
-        : nothing
-    }${
-      ps.length
-        ? html`<div class="lbl">Your places here</div>${ps.map(
-            (p) =>
-              html`<div class="rg" style="grid-template-columns:1fr auto"><span style="cursor:pointer;font-weight:700" @click=${() => guard(() => openPlace(p.id))}>${p.name}</span><span class="s" style="color:var(--muted);font-size:12px">${p.tier ? TLABEL[p.tier] : ''}</span></div>`,
-          )}`
-        : nothing
-    }`,
+    }}>×</button><div class="seal" aria-hidden="true">${name.charAt(0)}</div><div class="in">
+      <div class="lhead">${at?.f ? html`<div class="flagbox"><img src=${flagUrl(at.f)} alt=${'Flag of ' + name}></div>` : nothing}<div><h2 id="lname" @click=${() => guard(() => zoomTo(M.sel.c || Geo.a0ByC.get(M.sel.r!.properties.c) || M.sel.r!))} title="Zoom to it">${name}</h2><div id="lgov">${cf?.properties.ct || ''}${at?.cap ? ' · seat at ' + at.cap[0] : ''}</div></div></div>
+      <div class="rule"></div>
+      <dl>
+        ${row('Your status', status)}
+        ${ps.length ? row('Places', ps.length) : nothing}
+        ${vs.length ? row('Visits', vs.length) : nothing}
+        ${nights ? row('Nights', nights) : nothing}
+        ${months ? row('Time lived', livedText(months)) : nothing}
+        ${dates.length ? row('First visit', fmtDate(dates[0])) : nothing}
+        ${dates.length > 1 ? row('Last visit', fmtDate(dates[dates.length - 1])) : nothing}
+        ${uniq.length ? row('Provinces', html`${vis} of ${uniq.length}<span class="bar"><i style="width:${(100 * vis) / uniq.length}%"></i></span>`) : nothing}
+      </dl>
+      ${regionBlock()}
+      <div class="sub">Mark the whole country</div>${tierSeg((S.marks.countries[ca] || '') as Choice, (t) => setMark('countries', ca, t))}
+      <div class="btnrow">${M.sel.pt ? html`<button class="tab" @click=${addHere}>Add a place here</button>` : nothing}<button class="tab" @click=${() => guard(() => zoomTo(M.sel.c || Geo.a0ByC.get(M.sel.r!.properties.c) || M.sel.r!))}>Zoom to it</button></div>
+      ${ps.length
+        ? html`<div class="sub">Your places here</div><ul class="ledger-ev">${ps.map(
+            (p) => html`<li @click=${() => guard(() => openPlace(p.id))}>${p.name}<small>${[p.regionName, p.tier ? TLABEL[p.tier] : ''].filter(Boolean).join(' · ')}</small></li>`,
+          )}</ul>`
+        : nothing}
+      ${uniq.length > 1 ? html`<div class="sub">Provinces</div><ul class="provs">${uniq.map(regionRow)}</ul>` : nothing}
+    </div>`,
     el,
   );
   el.classList.add('on');
@@ -121,16 +145,9 @@ export function panelRefresh() {
   }
 }
 
+/** Counts in the cartouche and on the plaque. */
 export function legend() {
-  const nC = Object.keys(D.cty).filter((c) => D.cty[c].rank > 0 && (Geo.a0ByC.get(c)?.properties.s)).length;
-  const nAll = Object.keys(D.cty).filter((c) => D.cty[c].rank > 0).length;
-  const nR = Object.keys(D.reg).filter((k) => D.reg[k].rank > 0).length;
-  render(
-    html`<div class="row">${TIERS.map((t) => html`<span><i class="sw" style="background:var(--r${t.rank})"></i>${t.label}</span>`)}<span><i class="sw" style="background:var(--want);border-color:var(--wantline)"></i>Want</span></div><div class="nums mono">${nC} of ${Geo.sov} countries · ${nR} states/provinces · ${S.places.length} places${
-      nAll > nC ? html` <span style="color:var(--muted);font-weight:400">(+${nAll - nC} territories)</span>` : nothing
-    }</div>`,
-    $('#legend'),
-  );
+  renderView();
 }
 
 /** Map search box: countries and regions by name. */

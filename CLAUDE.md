@@ -26,7 +26,7 @@ npm run preview
 | `src/types.ts`, `src/constants.ts` | Place/Experience/Trip/Marks/Settings types (match LEGACY-FORMAT.md), tiers, categories |
 | `src/state/` | `state.ts` (S, D, `changed()`, upsert, `setStore`), `store.ts` (Store interface), `localStore.ts`, `supabaseStore.ts` (outbox, refetch, import), `rows.ts` (pure doc<->row + normalizing), `sync.ts` (pure last-write-wins merge), `importer.ts` (pure backup->rows), `summary.ts` (pure place status from visits, mirrors the SQL view), `search.ts` (pure: reorder, tag filter, search everything), `derive.ts` (pure), `elo.ts`, `backup.ts` |
 | `src/supabase.ts`, `src/ui/auth.ts` | Supabase client (PKCE magic link), sign-in screen, sign out |
-| `src/map/` | `geo.ts` (load/lookups), `render.ts` (canvas draw/resize), `hit.ts`, `panel.ts` (side panel, legend, search), `viewbar.ts`, `mapState.ts` |
+| `src/map/` | `geo.ts` (load/lookups, atlas colours, ink meshes), `chart.ts` (pure: projection fit, colouring, label axis), `render.ts` (static chart), `fx.ts` (animated layer), `decor.ts` (paper, roses, ships, serpents, flags), `hit.ts`, `panel.ts` (country ledger, search), `viewbar.ts` (cartouche, dial, plaque), `mapState.ts` |
 | `src/views/` | One file per tab: places, log, trips, rank, stats, settings (each has its modal). `place.ts`: place page `#places/<id>` + visit editor |
 | `src/ui/` | modal, toast, status (tap for sync error), tabs (`#tab/<sub>` routes), tagPicker, tagFilter, searchAll (header 🔍 and `/`), radar |
 | `tests/` | Vitest tests. `tests/fixtures/sample-backup.json` is synthetic data in the backup format |
@@ -67,18 +67,27 @@ Tabs: Map, Places, Log (experiences), Trips, Rank (head-to-head Elo), Stats, Set
 - Tiers, in rank order: `layover`(1) `day`(2) `stay`(3) `live`(4); `want` is separate (wishlist).
 
 ## Map: things that must keep working
+The map tab is a parchment "Chart of the World", ported from the author's Alamasim project
+(`../Alamasim`). Assets come from `scripts/build-atlas.mjs`: `public/flags/*.png`,
+`public/data/atlas.json` (flag code, capital, label point per ADM0_A3), `public/img/parchment.jpg`.
 - Region key scheme: `iso_3166_2` when it is a real code (e.g. `SE-AB`, `US-ID`), else
   `ADM0_A3 + ':' + name`. Countries are keyed by ADM0_A3 (`SWE`, not `SE`). Saved marks and places
-  reference these keys, so never change the scheme without a migration.
-- Canvas, not SVG: ~4,600 region paths. `Path2D` objects are built once per resize in projected
-  coordinates, then drawn under `ctx.setTransform(dpr*k, ...)`. Hit-testing uses `isPointInPath`
-  with an identity transform and `t.invert()`ed coords, bbox-culled first.
-- Regions are drawn at zoom k >= 2.6 and hit-tested at k >= 2.2. Labels are screen-space.
-- View bar: **Regions** view shades regions by their own tier; a country with any visit only gets the
-  faint `--partial` tint. **Countries** view shades whole countries by best tier. Tier chips filter
-  both views and the pins. View choice is saved in localStorage `detour.view`.
-- A country-level mark (e.g. Sweden = live) must NOT paint every region in Regions view. This was a
-  real complaint: it hid which regions were actually visited.
+  reference these keys, so never change the scheme without a migration. Keep Natural Earth admin-1
+  (not Alamasim's finer split regions).
+- Projection: Mercator, 84°N to 72°S (a strip of Antarctica stays clickable), `chart.ts fitChart`.
+  Zoom 1x to 40x (bigger scales make canvas fills unreliable).
+- Two canvases: `#map` is the static chart (`render.ts`), drawn once per view and only
+  CSS-transformed during a gesture, redrawn ~140 ms after it settles. `#fx` (`fx.ts`) animates at
+  ~30 fps while the map tab is visible: ships, serpents, roses, waving flags, hover, selection,
+  pins, frame. Zoom/pointer events live on `#mapbox`, not on a canvas.
+- `Path2D` per feature is built once per resize in projected coordinates; hit-testing uses
+  `isPointInPath` with an identity transform and `t.invert()`ed coords, bbox-culled first.
+- Colour modes (bottom plaque, saved with the view in `detour.view`): **Atlas** paints every
+  country in 6 watercolour tints (neighbours never share one, `colorGraph`), visited countries get
+  a gilt edge and their flag; **My travels** paints only visits by tier. Regions / Countries and the
+  tier chips work in both. In My travels + Regions, a country with any visit only gets the faint
+  partial wash: a country-level mark must NOT paint every region (a real complaint).
+- Region borders ink in at zoom > 2, province names at >= 3.2, capitals/cities at >= 2.6.
 
 ## Bugs already hit (do not reintroduce)
 1. Natural Earth has features with null geometry and null names. Filtered/defaulted in `Map_.load`.

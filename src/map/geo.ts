@@ -1,7 +1,8 @@
 import * as d3 from 'd3';
 import * as topojson from 'topojson-client';
-import type { Feature, Geometry } from 'geojson';
-import type { Topology } from 'topojson-specification';
+import type { Feature, Geometry, MultiLineString } from 'geojson';
+import { colorGraph, hash, TINTS } from './chart';
+import type { GeometryCollection, Topology } from 'topojson-specification';
 
 /** Feature props from public/data. See CLAUDE.md. */
 export interface GeoProps {
@@ -32,7 +33,19 @@ export type GFeature = Feature<Geometry, GeoProps> & {
   _bm?: Bounds;
   /** projected centroid of the main polygon */
   _c?: [number, number];
+  /** country label: projected anchor, angle, length along the long axis, aspect (rebuilt on resize) */
+  _lab?: { x: number; y: number; angle: number; major: number; width: number; aspect: number; height?: number };
 };
+
+/** Per country (ADM0_A3), from public/data/atlas.json (scripts/build-atlas.mjs). */
+export interface AtlasEntry {
+  /** flag file: public/flags/<f>.png */
+  f?: string;
+  /** capital [name, lon, lat] */
+  cap?: [string, number, number];
+  /** Natural Earth label point [lon, lat] */
+  lab?: [number, number];
+}
 
 /** [name, ADM0_A3, admin1Name, lon, lat, pop] */
 export type City = [string, string, string, number, number, number];
@@ -48,6 +61,13 @@ export const Geo = {
   ready: false,
   /** count of sovereign countries */
   sov: 0,
+  atlas: {} as Record<string, AtlasEntry>,
+  /** Atlas colour (index into TINTS) per country; neighbours always differ. */
+  tint: new Map<string, number>(),
+  /** Lines for inking, so shared borders are drawn once: coastlines, country borders, region borders. */
+  coast: null as MultiLineString | null,
+  borders: null as MultiLineString | null,
+  inner: null as MultiLineString | null,
 };
 
 /** Country name from ADM0_A3, falling back to the code. */
@@ -89,11 +109,25 @@ export async function loadGeo() {
       if (!r.ok) throw new Error(f + ' ' + r.status);
       return r.json();
     });
-  const [t0, t1, cities] = await Promise.all([
+  const [t0, t1, cities, atlas] = await Promise.all([
     get<Topology>('a0.topo.json'),
     get<Topology>('a1.topo.json'),
     get<City[]>('cities.json'),
+    get<Record<string, AtlasEntry>>('atlas.json').catch(() => ({})),
   ]);
+  Geo.atlas = atlas;
+  const o0 = t0.objects[Object.keys(t0.objects)[0]] as GeometryCollection;
+  const o1 = t1.objects[Object.keys(t1.objects)[0]] as GeometryCollection;
+  Geo.coast = topojson.mesh(t0, o0 as never, (a, b) => a === b);
+  Geo.borders = topojson.mesh(t0, o0 as never, (a, b) => a !== b);
+  Geo.inner = topojson.mesh(t1, o1 as never, (a, b) => a !== b);
+  // Atlas colours: neighbours (shared arcs) never share a tint.
+  const nb = topojson.neighbors(o0.geometries as never);
+  const codesByIdx = o0.geometries.map((g) => ((g as { properties?: GeoProps }).properties?.c ?? ''));
+  const col = colorGraph(nb, TINTS.length, (i) => hash(codesByIdx[i]));
+  codesByIdx.forEach((c, i) => {
+    if (c && !Geo.tint.has(c)) Geo.tint.set(c, col[i]);
+  });
   const feats = (t: Topology) =>
     (topojson.feature(t, t.objects[Object.keys(t.objects)[0]]) as unknown as { features: GFeature[] }).features;
   // Natural Earth has features with null geometry and null names: filter / default them.
