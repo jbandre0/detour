@@ -47,8 +47,14 @@ const CHUNK = 500;
 const PAGE = 1000;
 
 class NetworkError extends Error {}
+/** A request Supabase answered with an error (permissions, missing table...). */
+class SyncError extends Error {}
 /** No code = the request never reached PostgREST. PGRST3xx = auth (expired JWT): retry later too. */
 const retryable = (e: PostgrestError) => !e.code || e.code.startsWith('PGRST3');
+const stripLegacy = (r: object): Record<string, unknown> => {
+  const { legacy_id: _drop, ...rest } = r as Record<string, unknown>;
+  return rest;
+};
 const chunks = <T>(a: T[], n = CHUNK) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 
 /**
@@ -201,7 +207,7 @@ export class SupabaseStore implements Store {
     const out: T[] = [];
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await this.db.from(table).select(cols).order(orderBy).range(from, from + PAGE - 1);
-      if (error) throw retryable(error) ? new NetworkError(error.message) : new Error(error.message);
+      if (error) throw retryable(error) ? new NetworkError(error.message) : new SyncError(table + ': ' + error.message + (error.code ? ' (' + error.code + ')' : ''));
       out.push(...((data || []) as T[]));
       if (!data || data.length < PAGE) return out;
     }
@@ -255,7 +261,16 @@ export class SupabaseStore implements Store {
       this.error = null;
       this.setMode('cloud', false);
       this.busy = false;
-      this.subs.forEach((f) => f(snapshot));
+      // A failure while redrawing is not a sync failure: report it as what it is.
+      try {
+        this.subs.forEach((f) => f(snapshot));
+      } catch (e) {
+        console.error('Detour: synced fine, but showing the data failed', e);
+        this.saveCache(true);
+        this.error = 'Synced, but showing the data failed: ' + ((e as Error)?.stack || (e as Error)?.message || String(e));
+        this.emitStatus();
+        return;
+      }
       this.saveCache(true);
     } catch (e) {
       this.busy = false;
@@ -376,7 +391,9 @@ export class SupabaseStore implements Store {
   private async write<R extends object>(items: [string, R][], table: string, onConflict: string, idCol = onConflict): Promise<string[]> {
     const finished: string[] = [];
     for (const part of chunks(items)) {
-      const { data, error } = await this.db.from(table).upsert(part.map(([, r]) => r), { onConflict }).select(idCol);
+      // Normal edits never send legacy_id, so the id an import matched on is kept.
+      const payload = part.map(([, r]) => stripLegacy(r));
+      const { data, error } = await this.db.from(table).upsert(payload, { onConflict }).select(idCol);
       if (!error) {
         if ((data || []).length < part.length) this.needRefresh = true;
         finished.push(...part.map(([k]) => k));
@@ -385,7 +402,7 @@ export class SupabaseStore implements Store {
       if (retryable(error)) throw new NetworkError(error.message);
       // A bad row should not block the rest: retry one by one and drop the ones that fail.
       for (const [k, r] of part) {
-        const one = await this.db.from(table).upsert(r, { onConflict });
+        const one = await this.db.from(table).upsert(stripLegacy(r), { onConflict });
         if (one.error && retryable(one.error)) throw new NetworkError(one.error.message);
         if (one.error) {
           console.error('Detour: server rejected a change', table, one.error, r);
@@ -483,7 +500,8 @@ export class SupabaseStore implements Store {
     const offline = e instanceof NetworkError || !navigator.onLine;
     this.error = offline ? null : msg;
     if (offline) this.setMode('offline', false);
-    console.warn('Detour sync:', msg);
+    console.error('Detour sync:', e);
+    if (!offline) this.error = (e as Error)?.stack && !(e instanceof NetworkError) && !(e instanceof SyncError) ? (e as Error).stack! : msg;
     clearTimeout(this.retryTimer);
     this.retryTimer = setTimeout(async () => {
       await this.push();
