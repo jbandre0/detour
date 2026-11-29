@@ -114,6 +114,14 @@ export async function loadGeo() {
     Geo.a1ByC.get(c)!.push(f);
     if (!Geo.a1ByK.has(f.properties.k!)) Geo.a1ByK.set(f.properties.k!, f);
   });
+  // d3 treats the wrong ring winding as "everything except this shape" (area > a hemisphere).
+  // Such a feature would cover the whole map in hit-tests and fills, so flip its rings back.
+  Geo.a0.concat(Geo.a1).forEach((f) => {
+    if (d3.geoArea(f) <= 2 * Math.PI) return;
+    const g = f.geometry;
+    if (g.type === 'Polygon') g.coordinates = g.coordinates.map((r) => r.slice().reverse());
+    else if (g.type === 'MultiPolygon') g.coordinates = g.coordinates.map((p) => p.map((r) => r.slice().reverse()));
+  });
   Geo.a0.concat(Geo.a1).forEach((f) => {
     f._geo = d3.geoBounds(f);
     f._main = mainPoly(f);
