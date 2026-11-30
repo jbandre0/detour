@@ -5,7 +5,9 @@ import { redirectUrl, supabase } from '../supabase';
 import { $ } from '../utils/dom';
 import { closeModal, modal } from './modal';
 
-type View = { step: 'email'; error?: string | null; busy?: boolean } | { step: 'sent'; email: string };
+type View =
+  | { step: 'email'; error?: string | null; busy?: boolean }
+  | { step: 'sent'; email: string; codeOpen?: boolean; error?: string | null; busy?: boolean };
 let view: View = { step: 'email' };
 let lastEmail = '';
 
@@ -37,11 +39,19 @@ function draw() {
         : html`<h2>Check your email</h2>
             <p class="s">We sent a sign-in link to <b>${v.email}</b>.</p>
             <p class="s">Open it <b>in this browser</b>: links opened in another browser or app will not sign you in here.</p>
+            ${v.codeOpen
+              ? html`<form @submit=${verify}>
+                  <input id="authCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="6-digit code" ?disabled=${v.busy}>
+                  <button class="btn accent" type="submit" ?disabled=${v.busy}>${v.busy ? 'Checking…' : 'Sign in with code'}</button>
+                </form>`
+              : html`<button class="linkbtn" @click=${() => { view = { ...v, codeOpen: true }; draw(); }}>Email has a code? Enter it instead</button>`}
+            ${v.error ? html`<p class="err">${v.error}</p>` : ''}
             <button class="btn ghost" @click=${() => showSignIn()}>Use a different email</button>`}
     </div>`,
     $('#auth'),
   );
   if (v.step === 'email' && !v.busy) $<HTMLInputElement>('#authEmail')?.focus();
+  if (v.step === 'sent' && v.codeOpen && !v.busy) $<HTMLInputElement>('#authCode')?.focus();
 }
 
 async function send(e: Event) {
@@ -52,17 +62,40 @@ async function send(e: Event) {
   lastEmail = email;
   view = { step: 'email', busy: true };
   draw();
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectUrl() } });
+  // shouldCreateUser: false keeps Detour invite-only. The Supabase project is shared with Daftar, which
+  // needs open signups, so the gate lives here: accounts are added in the Supabase dashboard.
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectUrl(), shouldCreateUser: false } });
   if (error) {
     const rate = error.status === 429 || /rate limit/i.test(error.message);
+    const notInvited = error.code === 'otp_disabled' || /signups? not allowed/i.test(error.message);
     view = {
       step: 'email',
       error: rate
         ? 'Too many sign-in emails were sent recently (the built-in email service allows only a few per hour). Wait a bit and try again.'
-        : error.message,
+        : notInvited
+          ? "This email isn't on the Detour list. Ask Yasin to add you."
+          : error.message,
     };
   } else view = { step: 'sent', email };
   draw();
+}
+
+/** Sign in with the code from the email. Needed for an app installed on an iPhone home screen, which
+ * keeps its own storage: the link opens in Safari and would sign in there, not in the app. */
+async function verify(e: Event) {
+  e.preventDefault();
+  if (!supabase || view.step !== 'sent') return;
+  const token = $<HTMLInputElement>('#authCode').value.replace(/\s/g, '');
+  if (!token) return;
+  const v = view;
+  view = { ...v, busy: true, error: null };
+  draw();
+  const { error } = await supabase.auth.verifyOtp({ email: v.email, token, type: 'email' });
+  // On success onAuthStateChange (main.ts) gets SIGNED_IN and starts the app.
+  if (error) {
+    view = { ...v, busy: false, error: "That code didn't work. It may have expired: go back and request a new one." };
+    draw();
+  }
 }
 
 /** Sign out, forget this user's cached data on this device, start over. */

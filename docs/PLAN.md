@@ -10,7 +10,7 @@ something that works, and Yasin signs off before the next one starts.
 | 1 | TypeScript + modules | Same app, same behavior, split into typed modules | Sonnet, normal |
 | 2 | Accounts + database | Supabase login, data saved per user, backup import into an account | **Opus**, high (storage layer and sync are where bugs hid last time) |
 | 3 | Richer data model | Multiple visits per place, ordered trip itineraries, tag filters | Sonnet, normal |
-| 4 | Ship it | Deployed on Vercel, invite-only signup, brothers onboarded | Sonnet (Haiku is fine) |
+| 4 | Ship it | Live on GitHub Pages, invite-only sign-in, installs on phones, brothers onboarded | Sonnet (Haiku is fine) |
 | 5 | Detail features | Pick from the menu below, one at a time | Sonnet; Opus for sharing |
 
 ## Phase 0: run it (Yasin)
@@ -49,10 +49,32 @@ something that works, and Yasin signs off before the next one starts.
 - Stats updated for visits (e.g. nights per country, months lived per country).
 
 ## Phase 4: ship it
-- Vercel (or Netlify/Cloudflare Pages) with `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`.
-- Supabase auth: disable public signups, invite the two brothers by email.
-- Add Supabase auth redirect URL for the production domain.
-- PWA manifest so it installs on phones (home screen icon).
+Hosting stays on GitHub Pages (`https://jbandre0.github.io/detour/`, deployed by
+`.github/workflows/deploy.yml` on every push to main). Vercel would add preview links and server
+code, neither of which Detour needs.
+
+Built:
+- Sign-in is invite-only from the app (`shouldCreateUser: false`). Project-wide signups stay ON
+  because the Supabase project is shared with Daftar, which needs them.
+- "Email has a code? Enter it instead" on the check-your-email screen (`verifyOtp`). Needed on
+  iPhone: a home-screen app has its own storage, so the email link signs in Safari, not the app.
+  Only works once the email template carries `{{ .Token }}` (step 3 below).
+- PWA manifest (`public/manifest.webmanifest`) + 192/512/maskable icons. No service worker:
+  the app shell needs a connection to open; data is still cached per device. (Offline-first is Phase 5.)
+
+Yasin's dashboard checklist (Supabase project shared with Daftar: change only what is listed):
+1. Authentication > URL Configuration > Redirect URLs: `https://jbandre0.github.io/detour/**` is
+   listed (add it if not). Do NOT change Site URL, it is Daftar's.
+2. Authentication > Users > Add user > Create new user, once per brother: their email, any long
+   random password (never used), tick Auto Confirm User. Not "Send invitation": invite links go to
+   Daftar's Site URL. Daftar's signup trigger also gives them a Daftar trial; harmless.
+3. Only if anyone installs on an iPhone: set up custom SMTP (Authentication > Emails > SMTP
+   Settings, e.g. Resend free tier), then in Authentication > Emails > Templates > Magic Link add
+   a line `Or enter this code: {{ .Token }}`. Both are project-wide, so Daftar's emails change too.
+4. After the live site shows your places and visits correctly and old tabs are closed: SQL Editor,
+   run `supabase/migrations/0003_drop_place_visit_columns.sql`.
+
+Install: iPhone: Safari > Share > Add to Home Screen. Android: Chrome > menu > Install app.
 
 ## Phase 5 menu (pick in any order)
 - **Brothers' map compare**: apply `supabase/later/0002_sharing.sql`, overlay or side-by-side maps,

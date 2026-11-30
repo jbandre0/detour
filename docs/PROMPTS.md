@@ -101,10 +101,9 @@ Plan first (UI sketch in words + any schema changes as a new migration), wait fo
 ```
 Read CLAUDE.md and docs/PLAN.md (Phase 4).
 
-Get Detour deployed for me and my two brothers: Vercel deploy with env vars, Supabase auth
-redirect URLs for the production domain, public signups disabled with invites by email, and a PWA
-manifest + icons so it installs on phones. Give me exact click-by-click steps for anything I have
-to do in the Vercel or Supabase dashboards. Plan first, wait for approval.
+Phase 4 is done (GitHub Pages, not Vercel): see the checklist in docs/PLAN.md. To redo it:
+make sign-in invite-only without touching project-wide signups (shared with Daftar), keep the
+PWA manifest and icons working under /detour/, and give click-by-click dashboard steps. Plan first, wait for approval.
 ```
 
 ---

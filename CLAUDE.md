@@ -25,7 +25,8 @@ npm run preview
 | `src/main.ts` | Boot: load saved state, load map data, wire redraw-on-change |
 | `src/types.ts`, `src/constants.ts` | Place/Experience/Trip/Marks/Settings types (match LEGACY-FORMAT.md), tiers, categories |
 | `src/state/` | `state.ts` (S, D, `changed()`, upsert, `setStore`), `store.ts` (Store interface), `localStore.ts`, `supabaseStore.ts` (outbox, refetch, import), `rows.ts` (pure doc<->row + normalizing), `sync.ts` (pure last-write-wins merge), `importer.ts` (pure backup->rows), `summary.ts` (pure place status from visits, mirrors the SQL view), `search.ts` (pure: reorder, tag filter, search everything), `derive.ts` (pure), `elo.ts`, `backup.ts` |
-| `src/supabase.ts`, `src/ui/auth.ts` | Supabase client (PKCE magic link), sign-in screen, sign out |
+| `src/supabase.ts`, `src/ui/auth.ts` | Supabase client (PKCE magic link), sign-in screen (invite-only, optional 6-digit code), sign out |
+| `public/manifest.webmanifest`, `public/img/icon-*.png` | PWA manifest + icons (paths relative, so they work under `/detour/`) |
 | `src/map/` | `geo.ts` (load/lookups, atlas colours, ink meshes), `chart.ts` (pure: projection fit, colouring, label axis), `render.ts` (static chart), `fx.ts` (animated layer), `decor.ts` (paper, roses, ships, serpents, flags), `hit.ts`, `panel.ts` (country ledger, search), `viewbar.ts` (cartouche, dial, plaque), `mapState.ts` |
 | `src/views/` | One file per tab: places, log, trips, rank, stats, settings (each has its modal). `place.ts`: place page `#places/<id>` + visit editor |
 | `src/ui/` | modal, toast, status (tap for sync error), tabs (`#tab/<sub>` routes), tagPicker, tagFilter, searchAll (header 🔍 and `/`), radar |
@@ -118,4 +119,10 @@ The map tab is a parchment "Chart of the World", ported from the author's Alamas
 - Countries count denominator is 204 (Natural Earth sovereign + country types, includes some
   disputed). If Yasin wants UN-193, add an explicit list instead of changing the data.
 - New Supabase tables need explicit `grant ... to authenticated` (see 0004) besides RLS policies.
+- Hosting: GitHub Pages at `https://jbandre0.github.io/detour/`. Supabase variables are repository
+  Variables (not Secrets) read by `deploy.yml`.
+- Sign-in uses `shouldCreateUser: false`: Detour is invite-only (users added in the Supabase
+  dashboard). Never turn off project-wide signups or change Site URL: the project is Daftar's too.
+- An iPhone home-screen app has its own storage, so the magic link signs in Safari, not the app;
+  the 6-digit code path (`verifyOtp`) covers that once the email template has `{{ .Token }}`.
 - Never commit `.env`. Supabase anon key is fine in the client; the service role key never is.
