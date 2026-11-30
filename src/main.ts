@@ -86,4 +86,4 @@ function startSignedIn(user: User) {
 })();
 
 // Handy in the console while developing.
-Object.assign(window, { detour: { S, changed } });
+Object.assign(window, { wayfarer: { S, changed } });

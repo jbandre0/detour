@@ -1,4 +1,4 @@
-"""Slim Natural Earth GeoJSON down to the properties Detour uses.
+"""Slim Natural Earth GeoJSON down to the properties Wayfarer uses.
 Inputs (download into scripts/raw/ first, see build-geo.sh):
   ne_10m_admin_1_states_provinces.geojson, ne_50m_admin_0_countries.geojson,
   ne_10m_populated_places_simple.geojson

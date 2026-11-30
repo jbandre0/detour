@@ -1,4 +1,4 @@
-# Detour build plan
+# Wayfarer build plan
 
 Goal: a hosted travel tracker that Yasin and his two brothers each use with their own login and
 their own private data, then grows into the "much more detailed" version. Each phase ends with
@@ -49,9 +49,9 @@ something that works, and Yasin signs off before the next one starts.
 - Stats updated for visits (e.g. nights per country, months lived per country).
 
 ## Phase 4: ship it
-Hosting stays on GitHub Pages (`https://jbandre0.github.io/detour/`, deployed by
+Hosting stays on GitHub Pages (`https://jbandre0.github.io/<repo name>/`, deployed by
 `.github/workflows/deploy.yml` on every push to main). Vercel would add preview links and server
-code, neither of which Detour needs.
+code, neither of which Wayfarer needs.
 
 Built:
 - Sign-in is invite-only from the app (`shouldCreateUser: false`). Project-wide signups stay ON
@@ -63,7 +63,7 @@ Built:
   the app shell needs a connection to open; data is still cached per device. (Offline-first is Phase 5.)
 
 Yasin's dashboard checklist (Supabase project shared with Daftar: change only what is listed):
-1. Authentication > URL Configuration > Redirect URLs: `https://jbandre0.github.io/detour/**` is
+1. Authentication > URL Configuration > Redirect URLs: `https://jbandre0.github.io/<repo name>/**` is
    listed (add it if not). Do NOT change Site URL, it is Daftar's.
 2. Authentication > Users > Add user > Create new user, once per brother: their email, any long
    random password (never used), tick Auto Confirm User. Not "Send invitation": invite links go to
@@ -73,6 +73,15 @@ Yasin's dashboard checklist (Supabase project shared with Daftar: change only wh
    a line `Or enter this code: {{ .Token }}`. Both are project-wide, so Daftar's emails change too.
 4. After the live site shows your places and visits correctly and old tabs are closed: SQL Editor,
    run `supabase/migrations/0003_drop_place_visit_columns.sql`.
+
+Renaming the app/repo (done: Detour -> Wayfarer). Checklist for the GitHub + Supabase side:
+1. GitHub: Settings > General > Repository name. The Pages URL becomes `https://jbandre0.github.io/<new name>/`.
+2. Locally: `git remote set-url origin https://github.com/jbandre0/<new name>.git`.
+3. Set `base` in `vite.config.ts` to `/<new name>/`, push (or Actions > "Deploy to GitHub Pages" > Run
+   workflow). A rename alone does not redeploy, and the base path must match the repo name.
+4. Supabase > Authentication > URL Configuration > Redirect URLs: add `https://jbandre0.github.io/<new name>/**`
+   (leave Site URL alone, it is Daftar's). Sign-in links fail until this is added.
+5. Reinstall the home-screen app from the new URL (the old URL no longer exists). Data is safe: it is in your account.
 
 Install: iPhone: Safari > Share > Add to Home Screen. Android: Chrome > menu > Install app.
 

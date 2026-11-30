@@ -13,7 +13,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = process.argv[2] || join(root, '..', 'Alamasim');
 const J = (p) => JSON.parse(readFileSync(p, 'utf8'));
 
-// Detour's own country list (the keys that matter).
+// Wayfarer's own country list (the keys that matter).
 const t0 = J(join(root, 'public/data/a0.topo.json'));
 const a0 = feature(t0, t0.objects[Object.keys(t0.objects)[0]]).features.filter((f) => f.geometry);
 const codes = [...new Set(a0.map((f) => f.properties.c))];

@@ -74,7 +74,7 @@ export class SupabaseStore implements Store {
   /** Queued changes the server refused, by outbox key. They stay queued: never dropped silently. */
   private rejected = new Map<string, string>();
   /**
-   * Set when the server has no Detour data at all but this device does (changes that never reached
+   * Set when the server has no Wayfarer data at all but this device does (changes that never reached
    * the server). The app asks before merging, instead of wiping the device's copy.
    */
   rescue: { places: number; visits: number; trips: number; exps: number; marks: number } | null = null;
@@ -296,7 +296,7 @@ export class SupabaseStore implements Store {
       else {
         cfg = S.cfg;
         const { error } = await this.db.from(TABLE.settings).upsert(settingsToRow(S.cfg, this.userId), { onConflict: 'user_id', ignoreDuplicates: true });
-        if (error) console.warn('Detour: could not create settings row', error.message);
+        if (error) console.warn('Wayfarer: could not create settings row', error.message);
       }
 
       const remoteMarks = rowsToMarks(mc, mr);
@@ -323,7 +323,7 @@ export class SupabaseStore implements Store {
       try {
         this.subs.forEach((f) => f(snapshot));
       } catch (e) {
-        console.error('Detour: synced fine, but showing the data failed', e);
+        console.error('Wayfarer: synced fine, but showing the data failed', e);
         this.saveCache(true);
         this.syncError = 'Synced, but showing the data failed: ' + ((e as Error)?.stack || (e as Error)?.message || String(e));
         this.emitStatus();
@@ -471,7 +471,7 @@ export class SupabaseStore implements Store {
         if (one.error && retryable(one.error)) throw new NetworkError(one.error.message);
         if (one.error && denied(one.error)) throw new SyncError(table + ': ' + one.error.message + ' (' + one.error.code + ')');
         if (one.error) {
-          console.error('Detour: server refused a change (kept queued)', table, one.error, r);
+          console.error('Wayfarer: server refused a change (kept queued)', table, one.error, r);
           this.rejected.set(k, table + ': ' + one.error.message + (one.error.code ? ' (' + one.error.code + ')' : ''));
           continue;
         }
@@ -490,7 +490,7 @@ export class SupabaseStore implements Store {
       if (error && retryable(error)) throw new NetworkError(error.message);
       if (error && denied(error)) throw new SyncError(table + ': ' + error.message + ' (' + error.code + ')');
       if (error) {
-        console.error('Detour: server refused a delete (kept queued)', table, error);
+        console.error('Wayfarer: server refused a delete (kept queued)', table, error);
         for (const [k] of part) this.rejected.set(k, table + ' delete: ' + error.message);
         continue;
       }
@@ -568,7 +568,7 @@ export class SupabaseStore implements Store {
     const offline = e instanceof NetworkError || (typeof navigator !== 'undefined' && navigator.onLine === false);
     this.syncError = offline ? null : msg;
     if (offline) this.setMode('offline', false);
-    console.error('Detour sync:', e);
+    console.error('Wayfarer sync:', e);
     if (!offline) this.syncError = (e as Error)?.stack && !(e instanceof NetworkError) && !(e instanceof SyncError) ? (e as Error).stack! : msg;
     clearTimeout(this.retryTimer);
     this.retryTimer = setTimeout(async () => {

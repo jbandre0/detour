@@ -20,7 +20,7 @@ describe('backup', () => {
 
   it('rejects bad files', () => {
     expect(parseBackup('not json')).toEqual({ error: 'That file is not valid JSON' });
-    expect(parseBackup('{"x":1}')).toEqual({ error: 'Not a Detour backup' });
+    expect(parseBackup('{"x":1}')).toEqual({ error: 'Not a Wayfarer backup' });
   });
 
   it('imports a legacy-format backup (replace)', () => {

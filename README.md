@@ -1,4 +1,4 @@
-# Detour
+# Wayfarer
 
 Travel tracker: countries, states/provinces, places, experiences, trips, ratings, head-to-head ranking.
 

@@ -1,5 +1,5 @@
 /* ============================================================================================
-   Detour: the whole app is the Atlas (parchment chart, ink, brass, wax seal), ported from Alamasim.
+   Wayfarer: the whole app is the Atlas (parchment chart, ink, brass, wax seal), ported from Alamasim.
    The generic tokens (--bg, --panel, --ink, --muted, --line, --accent, tier colours) are remapped to
    the Atlas palette here, so every shared rule below, and every view, picks it up. Light only.
    ============================================================================================ */
@@ -28,9 +28,7 @@ button{cursor:pointer}
   background-color:var(--paper-2);background-image:linear-gradient(rgba(236,219,172,.9),rgba(214,189,130,.92)),url(/img/parchment.jpg);background-size:auto,230% auto;background-position:center,50% 52%;
   border-right:1px solid #3a2a17;box-shadow:inset -5px 0 0 rgba(243,231,196,.7),inset -6px 0 0 rgba(60,40,15,.5),4px 0 14px rgba(50,30,10,.3)}
 #rail::-webkit-scrollbar{display:none}
-.rseal{flex:none;width:46px;height:46px;margin:0 0 8px;border-radius:50%;display:grid;place-items:center;color:#f6e0b0;
-  background:radial-gradient(circle at 35% 30%,#c0493b,var(--seal) 55%,#5d1710);box-shadow:inset 0 0 0 3px rgba(255,150,130,.14),inset 0 -3px 6px rgba(0,0,0,.3),0 2px 5px rgba(40,15,5,.5)}
-.rseal svg{width:26px;height:26px}
+.rseal{flex:none;display:block;width:56px;height:auto;margin:0 0 6px;filter:drop-shadow(0 1px 2px rgba(50,30,10,.35))}
 #nav{display:flex;flex-direction:column;width:100%;gap:2px}
 .rsp{flex:1;min-height:8px}
 #status{width:100%}
@@ -47,7 +45,7 @@ button{cursor:pointer}
 @keyframes pulse{50%{opacity:.35}}
 @media (max-width:720px){
   #rail{width:58px;padding-top:8px}
-  .rseal{width:38px;height:38px;margin-bottom:5px}.rseal svg{width:22px;height:22px}
+  .rseal{width:44px;margin-bottom:4px}
   .rl{font-size:10px;letter-spacing:.04em}
   .rbtn .medal{width:36px;height:36px}
   main::before{inset:5px}
@@ -75,7 +73,10 @@ body.signed-out #rail,body.signed-out main{visibility:hidden}
 body.signed-out #auth{display:flex}
 #auth .box{position:relative;background:var(--slip);border:1px solid #3a2a17;border-radius:3px;padding:26px 26px 20px;width:100%;max-width:400px;text-align:left;
   box-shadow:inset 0 0 0 5px rgba(243,231,196,.75),inset 0 0 0 6px rgba(60,40,15,.55),0 14px 34px rgba(50,30,10,.5)}
-#auth .wm{display:block;height:64px;width:auto;margin:0 auto 12px}
+#auth .brand{text-align:center;margin-bottom:10px}
+#auth .brand img{display:block;height:104px;width:auto;margin:0 auto 4px}
+#auth .brand .name{font-family:var(--display);font-size:34px;letter-spacing:.04em;line-height:1.1}
+#auth .brand .tag{font-family:var(--italic);font-style:italic;font-size:16px;color:var(--ink-2)}
 #auth h2{font-size:28px;margin-bottom:6px;text-align:center}
 #auth .s{color:var(--ink-2);margin:0 0 12px;text-align:center;font-style:italic;font-family:var(--italic)}
 #auth form{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
@@ -270,7 +271,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brass-d);outline
   box-shadow:0 0 0 1px var(--ink),0 0 0 5px var(--paper-3),0 0 0 6px var(--ink),0 6px 18px rgba(60,40,15,.35);animation:cartIn 1.4s .3s both cubic-bezier(.2,.8,.2,1)}
 @keyframes cartIn{from{opacity:0;transform:translateY(-14px) scale(.96)}to{opacity:1;transform:none}}
 #cartouche .a{font-family:var(--italic);font-style:italic;font-size:13px;color:var(--ink-2);letter-spacing:.04em}
-#cartouche .wm{display:block;height:58px;width:auto;margin:2px auto 0}
+#cartouche .wm{display:block;height:50px;width:auto;margin:3px auto 1px}
 #cartouche .b{font-family:var(--italic);font-style:italic;font-size:12.5px;color:var(--ink-2);margin-top:2px}
 #tools{position:absolute;right:24px;top:28px;display:flex;flex-direction:column;gap:8px;z-index:5}
 #zfind{display:none}
@@ -306,7 +307,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brass-d);outline
 .t-layover i{background:#d3e6d6}.t-day i{background:#b2d9c4}.t-stay i{background:#5fa88f}.t-live i{background:#2c6f5f}.t-want i{background:#f5dd7e}
 @media (max-width:720px){
   #cartouche{left:50%;transform:translateX(-50%);padding:7px 24px 6px;top:22px;animation:none}
-  #cartouche .wm{height:38px}#cartouche .a,#cartouche .b{font-size:11px}
+  #cartouche .wm{height:34px}#cartouche .a,#cartouche .b{font-size:11px}
   #tools{right:22px;top:22px}
   .medal{width:36px;height:36px;font-size:19px}
   #msearch{left:22px;right:70px;top:118px;width:auto;max-width:none;display:none}

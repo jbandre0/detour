@@ -14,7 +14,7 @@ export function exportData(s: AppState = S): string {
   );
 }
 
-/** Parse a backup file. Returns null if it is not valid JSON or not a Detour backup. */
+/** Parse a backup file. Returns null if it is not valid JSON or not a Wayfarer backup. */
 export function parseBackup(txt: string): { backup: Backup } | { error: string } {
   let j: Backup;
   try {
@@ -22,7 +22,7 @@ export function parseBackup(txt: string): { backup: Backup } | { error: string }
   } catch {
     return { error: 'That file is not valid JSON' };
   }
-  if (!j || !Array.isArray(j.places)) return { error: 'Not a Detour backup' };
+  if (!j || !Array.isArray(j.places)) return { error: 'Not a Wayfarer backup' };
   return { backup: j };
 }
 

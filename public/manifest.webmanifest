@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Detour",
-  "short_name": "Detour",
-  "description": "Travel journal and map",
+  "name": "Wayfarer",
+  "short_name": "Wayfarer",
+  "description": "A traveler's chronicle: your travel journal and map",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

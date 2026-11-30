@@ -6,7 +6,6 @@ import { $ } from '../utils/dom';
 import { Geo } from './geo';
 import { M, type ColorMode, type ViewMode } from './mapState';
 import { draw } from './render';
-import { knockedOutWordmark, WORDMARK } from '../ui/wordmark';
 
 const VIEWS: [ViewMode, string][] = [['regions', 'Regions'], ['countries', 'Countries']];
 const COLORS: [ColorMode, string, string][] = [
@@ -68,16 +67,7 @@ function dial(n: number) {
   </svg>`;
 }
 
-/** The wordmark with its cream background knocked out, so only the ink sits on the cartouche. */
-let wordmark = '';
-function loadWordmark() {
-  if (wordmark) return;
-  wordmark = WORDMARK;
-  void knockedOutWordmark().then((u) => {
-    wordmark = u;
-    renderView();
-  });
-}
+const LOGOMARK = import.meta.env.BASE_URL + 'img/logomark.png';
 
 let plaqueOpen = (() => {
   try {
@@ -89,17 +79,16 @@ let plaqueOpen = (() => {
   }
 })();
 
-/** Title cartouche (your wordmark), the dial, and the plaque with the view switches. */
+/** Title cartouche (the logomark), the dial, and the plaque with the view switches. */
 export function renderView() {
   const V = M.view;
-  loadWordmark();
   const c = counts();
   const update = () => {
     renderView();
     draw();
   };
   render(
-    html`<div class="a">A Chart of the World</div><img class="wm" src=${wordmark} alt="Detour"><div class="b">${c.nC} of ${Geo.sov} countries · ${c.nR} ${c.nR === 1 ? 'province' : 'provinces'}</div>`,
+    html`<div class="a">A Chart of the World</div><img class="wm" src=${LOGOMARK} alt="Wayfarer"><div class="b">${c.nC} of ${Geo.sov} countries · ${c.nR} ${c.nR === 1 ? 'province' : 'provinces'}</div>`,
     $('#cartouche'),
   );
   render(

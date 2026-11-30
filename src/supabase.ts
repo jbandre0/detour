@@ -14,7 +14,7 @@ export const supabase: SupabaseClient | null =
       })
     : null;
 
-/** Where the magic link sends you back: this origin + the Vite base path (/detour/). */
+/** Where the magic link sends you back: this origin + the Vite base path (/<repo>/). */
 export const redirectUrl = () => location.origin + import.meta.env.BASE_URL;
 
 /** Read an auth error from the URL (e.g. an expired link), then strip auth params, keeping the #tab. */

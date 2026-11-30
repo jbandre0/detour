@@ -4,18 +4,13 @@ import { SupabaseStore } from '../state/supabaseStore';
 import { redirectUrl, supabase } from '../supabase';
 import { $ } from '../utils/dom';
 import { closeModal, modal } from './modal';
-import { knockedOutWordmark, WORDMARK } from './wordmark';
 
 type View =
   | { step: 'email'; error?: string | null; busy?: boolean }
   | { step: 'sent'; email: string; codeOpen?: boolean; error?: string | null; busy?: boolean };
 let view: View = { step: 'email' };
 let lastEmail = '';
-let wordmarkSrc = WORDMARK;
-void knockedOutWordmark().then((u) => {
-  wordmarkSrc = u;
-  if (document.body.classList.contains('signed-out')) draw();
-});
+const EMBLEM = import.meta.env.BASE_URL + 'img/emblem-detail.png';
 
 /** Full-screen sign-in. Magic link only. */
 export function showSignIn(error?: string | null) {
@@ -33,7 +28,7 @@ function draw() {
   const v = view;
   render(
     html`<div class="box">
-      <img class="wm" src=${wordmarkSrc} alt="Detour">
+      <div class="brand"><img src=${EMBLEM} alt=""><div class="name">Wayfarer</div><div class="tag">A Traveler's Chronicle</div></div>
       ${v.step === 'email'
         ? html`<h2>Sign in</h2>
             <p class="s">We'll email you a link. No password.</p>
@@ -68,7 +63,7 @@ async function send(e: Event) {
   lastEmail = email;
   view = { step: 'email', busy: true };
   draw();
-  // shouldCreateUser: false keeps Detour invite-only. The Supabase project is shared with Daftar, which
+  // shouldCreateUser: false keeps Wayfarer invite-only. The Supabase project is shared with Daftar, which
   // needs open signups, so the gate lives here: accounts are added in the Supabase dashboard.
   const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectUrl(), shouldCreateUser: false } });
   if (error) {
@@ -79,7 +74,7 @@ async function send(e: Event) {
       error: rate
         ? 'Too many sign-in emails were sent recently (the built-in email service allows only a few per hour). Wait a bit and try again.'
         : notInvited
-          ? "This email isn't on the Detour list. Ask Yasin to add you."
+          ? "This email isn't on the Wayfarer list. Ask Yasin to add you."
           : error.message,
     };
   } else view = { step: 'sent', email };

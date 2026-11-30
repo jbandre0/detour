@@ -58,7 +58,7 @@ function storageText() {
   if (store.mode === 'local') return 'Local mode: saved in this browser only. ' + counts;
   if (store.mode === 'offline')
     return 'Offline. Showing the copy cached on this device; ' + (store.pending ? store.pending + ' change(s) will sync when you reconnect. ' : '') + counts;
-  return 'Synced to your Detour account (' + (store.user || 'signed in') + '). ' + counts;
+  return 'Synced to your Wayfarer account (' + (store.user || 'signed in') + '). ' + counts;
 }
 
 /** Data saved in this browser before accounts existed (Local mode, key detour.v1). */
@@ -105,7 +105,7 @@ async function runImport(j: Backup, replace: boolean): Promise<boolean> {
 
 function doExport() {
   const text = exportData();
-  const fn = 'detour-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  const fn = 'wayfarer-backup-' + new Date().toISOString().slice(0, 10) + '.json';
   const u = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   const l = document.createElement('a');
   l.href = u;

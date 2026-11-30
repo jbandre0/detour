@@ -1,7 +1,7 @@
 # Backup / legacy data format (v1, v2)
 
 Produced by Settings > Download backup, both in the artifact and in this repo. Any new version of
-Detour must be able to import this file. `data-import/yasin-detour-backup-2026-11-28.json` is a real one.
+Wayfarer must be able to import this file. `data-import/yasin-detour-backup-2026-11-28.json` is a real one.
 
 ```jsonc
 {

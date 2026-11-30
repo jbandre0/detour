@@ -37,7 +37,7 @@ Store interface, tests). Pages deploys from main via .github/workflows/deploy.ym
 
 Add Supabase: magic-link email login and a SupabaseStore implementing the existing Store
 interface. The Supabase project is SHARED with another app (Daftar), so:
-- Do not touch anything that already exists there. Every Detour object gets a `detour_` prefix:
+- Do not touch anything that already exists there. Every Wayfarer object gets a `detour_` prefix:
   tables (detour_places, detour_trips, ...), the enum, the view, the functions, the triggers and
   the policies. Everything stays in the `public` schema (no custom schema).
 - No trigger on auth.users (it would fire for Daftar signups). Create the user's settings row
@@ -66,8 +66,8 @@ Requirements:
   Settings > Restore when signed in. tests/fixtures/sample-backup.json is the test input.
   My real file is in data-import/ (local only). Never read it into anything committed.
 - localStorage only as an offline cache.
-- Magic-link redirect must work on both http://localhost:5173/detour/ and
-  https://jbandre0.github.io/detour/ (base path /detour/, hash routing for tabs).
+- Magic-link redirect must work on both http://localhost:5173/<base>/ and
+  https://jbandre0.github.io/<repo>/ (base path = repo name, hash routing for tabs).
 - Keep tests green and add tests for the importer mapping and the last-write-wins logic.
 
 Plan first (files, schema changes, risks) and wait for my approval. Then build. When done, give me
@@ -103,7 +103,7 @@ Read CLAUDE.md and docs/PLAN.md (Phase 4).
 
 Phase 4 is done (GitHub Pages, not Vercel): see the checklist in docs/PLAN.md. To redo it:
 make sign-in invite-only without touching project-wide signups (shared with Daftar), keep the
-PWA manifest and icons working under /detour/, and give click-by-click dashboard steps. Plan first, wait for approval.
+PWA manifest and icons working under any base path, and give click-by-click dashboard steps. Plan first, wait for approval.
 ```
 
 ---

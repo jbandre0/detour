@@ -1,4 +1,10 @@
-# Detour
+# Wayfarer
+
+Formerly called Detour. **Internal identifiers keep the old name on purpose** and must not be renamed
+without a data migration: the Supabase tables/functions/policies (`detour_*`), the localStorage keys
+(`detour.v1`, `detour.cache.<uid>`, `detour.outbox.<uid>` (unsynced changes!), `detour.auth` (login),
+`detour.view`, `detour.plaque`), and the backup file marker `"app": "detour"`. Only what people see
+(title, logos, text, docs, repo) says Wayfarer.
 
 Personal travel tracker. Started as a single-file claude.ai artifact; this repo is its move to a real
 web app that Yasin and his two brothers each use with their own account and their own data.
@@ -12,7 +18,7 @@ web app that Yasin and his two brothers each use with their own account and thei
 ## Commands
 ```
 npm install
-npm run dev       # http://localhost:5173/detour/  (base path for GitHub Pages)
+npm run dev       # http://localhost:5173/wayfarer/  (dev base path; the deploy uses /<repo name>/)
 npm run build     # type-checks (tsc), then outputs dist/
 npm run test      # vitest: derive, elo, backup round-trip
 npm run typecheck
@@ -26,10 +32,10 @@ npm run preview
 | `src/types.ts`, `src/constants.ts` | Place/Experience/Trip/Marks/Settings types (match LEGACY-FORMAT.md), tiers, categories |
 | `src/state/` | `state.ts` (S, D, `changed()`, upsert, `setStore`), `store.ts` (Store interface), `localStore.ts`, `supabaseStore.ts` (outbox, refetch, import), `rows.ts` (pure doc<->row + normalizing), `sync.ts` (pure last-write-wins merge), `importer.ts` (pure backup->rows), `summary.ts` (pure place status from visits, mirrors the SQL view), `search.ts` (pure: reorder, tag filter, search everything), `derive.ts` (pure), `elo.ts`, `backup.ts` |
 | `src/supabase.ts`, `src/ui/auth.ts` | Supabase client (PKCE magic link), sign-in screen (invite-only, optional 6-digit code), sign out |
-| `public/manifest.webmanifest`, `public/img/icon-*.png` | PWA manifest + icons (paths relative, so they work under `/detour/`) |
+| `public/manifest.webmanifest`, `public/img/icon-*.png` | PWA manifest + icons (paths relative, so they work under any base path) |
 | `src/map/` | `geo.ts` (load/lookups, atlas colours, ink meshes), `chart.ts` (pure: projection fit, colouring, label axis), `render.ts` (static chart), `fx.ts` (animated layer), `decor.ts` (paper, roses, ships, serpents, flags), `hit.ts`, `panel.ts` (country ledger, search), `viewbar.ts` (cartouche, dial, plaque), `mapState.ts` |
 | `src/views/` | One file per tab: places, log, trips, rank, stats, settings (each has its modal). `place.ts`: place page `#places/<id>` + visit editor |
-| `src/ui/` | modal, toast, status (rail button: tap for sync state, account, sign out), tabs (`#tab/<sub>` routes, renders the rail), icons (rail line icons), flag (framed flag plaque), wordmark (ink-only wordmark), tagPicker, tagFilter, searchAll (rail 🔍 and `/`), radar |
+| `src/ui/` | modal, toast, status (rail button: tap for sync state, account, sign out), tabs (`#tab/<sub>` routes, renders the rail), icons (rail line icons), flag (framed flag plaque), tagPicker, tagFilter, searchAll (rail 🔍 and `/`), radar |
 | `tests/` | Vitest tests. `tests/fixtures/sample-backup.json` is synthetic data in the backup format |
 | `src/style.css` | All styles. Atlas tokens on `:root`, light only. Generic kit first (rail, buttons, fields, chips, slips, modal), then the map tab's own rules |
 | `index.html` | Markup shell: header/nav, one `<section class="view">` per tab, modal, toast |
@@ -56,7 +62,7 @@ Tabs: Map, Places, Log (experiences), Trips, Rank (head-to-head Elo), Stats, Set
   per-user offline cache `detour.cache.<uid>`, persistent outbox `detour.outbox.<uid>`, refetch on
   load / focus / reconnect (no Realtime: the publication is shared with Daftar). Without the env vars,
   `LocalStore` keeps everything in `localStorage` key `detour.v1` ("Local mode").
-- Shared Supabase project: every Detour object is prefixed `detour_`, no triggers on `auth.users`,
+- Shared Supabase project: every Wayfarer object is prefixed `detour_` (the old name, kept), no triggers on `auth.users`,
   the settings row is created lazily by the app. Doc ids are uuids (`newId()`); legacy ids live in `legacy_id`.
 - Visits (Phase 3): `S.visits` / `detour_visits`. A place's `tier`, `firstVisit`, `lastVisit`, `nights`,
   `years`, `months` are a DERIVED summary of its visits (`applySummaries` in `derive()`), never saved;
@@ -129,8 +135,10 @@ stay >= 16px so iPhones don't zoom). Light only: dark mode was dropped on purpos
 - Phone rules live in a `@media (max-width:720px)` block placed BEFORE some base rules in `style.css`
   (place header, `.vs`). Same specificity, later wins, so those overrides are written `main .phead`, `main .vs`.
   Check at 375px after touching them.
-- The wordmark has a cream background: use `ui/wordmark.ts` (`knockedOutWordmark()`, ink only) on parchment, as the map
-  cartouche and sign-in do. Plain `<img>` shows a pale rectangle.
+- Logos come from the Wayfarer logo sheet (cut out with transparent backgrounds): `public/img/emblem.png` (rail),
+  `logomark.png` (map cartouche), `emblem-detail.png` (sign-in), `icon-*.png` (favicon, home screen, install; on a
+  parchment square). The sheet was only ~300 px per piece, so the large icons are upscaled and a bit soft: swap in
+  a higher-resolution original when there is one (keep the file names).
 - Contrast was checked (WCAG): body/muted/ink-2 text, buttons, pills all >= 4.5:1. Pressed brass is `#6b4f1f -> #86642a`
   (the map's own pressed buttons use a lighter brass and were left alone).
 
@@ -141,9 +149,9 @@ stay >= 16px so iPhones don't zoom). Light only: dark mode was dropped on purpos
 - Countries count denominator is 204 (Natural Earth sovereign + country types, includes some
   disputed). If Yasin wants UN-193, add an explicit list instead of changing the data.
 - New Supabase tables need explicit `grant ... to authenticated` (see 0004) besides RLS policies.
-- Hosting: GitHub Pages at `https://jbandre0.github.io/detour/`. Supabase variables are repository
+- Hosting: GitHub Pages at `https://jbandre0.github.io/wayfarer/`. The base path is `/wayfarer/` (`vite.config.ts`, overridable with `VITE_BASE`) and must match the repo name: if the repo is renamed again, change it there. Pushing edits to `.github/workflows/` needs a GitHub token with the `workflow` scope, which this setup lacks. Supabase variables are repository
   Variables (not Secrets) read by `deploy.yml`.
-- Sign-in uses `shouldCreateUser: false`: Detour is invite-only (users added in the Supabase
+- Sign-in uses `shouldCreateUser: false`: Wayfarer is invite-only (users added in the Supabase
   dashboard). Never turn off project-wide signups or change Site URL: the project is Daftar's too.
 - An iPhone home-screen app has its own storage, so the magic link signs in Safari, not the app;
   the 6-digit code path (`verifyOtp`) covers that once the email template has `{{ .Token }}`.
