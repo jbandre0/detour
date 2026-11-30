@@ -19,10 +19,9 @@ export function renderTrips() {
     }${list.map((t) => {
       const d = days(t.start, t.end);
       const names = (t.placeIds || []).map((id) => placeById(id)?.name).filter(Boolean) as string[];
-      const sub =
-        fmtDate(t.start) + (t.end ? ' to ' + fmtDate(t.end) : '') + (d ? ' · ' + d + ' day' + (d > 1 ? 's' : '') : '') +
-        (names.length ? ' · ' + names.slice(0, 4).join(' → ') + (names.length > 4 ? ' +' + (names.length - 4) : '') : '');
-      return html`<div class="card" @click=${() => tripModal(S.trips.find((x) => x.id === t.id))}><div class="grow"><div class="t">${t.name}</div><div class="s">${sub}</div></div>${
+      const when = fmtDate(t.start) + (t.end ? ' to ' + fmtDate(t.end) : '') + (d ? ' · ' + d + ' day' + (d > 1 ? 's' : '') : '');
+      const route = names.length ? names.slice(0, 4).join(' → ') + (names.length > 4 ? ' +' + (names.length - 4) : '') : '';
+      return html`<div class="card" @click=${() => tripModal(S.trips.find((x) => x.id === t.id))}><div class="grow"><div class="t">${t.name}</div><div class="s">${when}</div>${route ? html`<div class="s route">${route}</div>` : nothing}</div>${
         t.cost ? html`<div class="s mono">${(t.currency || '') + ' ' + Number(t.cost).toLocaleString()}</div>` : nothing
       }</div>`;
     })}`,

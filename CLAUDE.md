@@ -29,9 +29,9 @@ npm run preview
 | `public/manifest.webmanifest`, `public/img/icon-*.png` | PWA manifest + icons (paths relative, so they work under `/detour/`) |
 | `src/map/` | `geo.ts` (load/lookups, atlas colours, ink meshes), `chart.ts` (pure: projection fit, colouring, label axis), `render.ts` (static chart), `fx.ts` (animated layer), `decor.ts` (paper, roses, ships, serpents, flags), `hit.ts`, `panel.ts` (country ledger, search), `viewbar.ts` (cartouche, dial, plaque), `mapState.ts` |
 | `src/views/` | One file per tab: places, log, trips, rank, stats, settings (each has its modal). `place.ts`: place page `#places/<id>` + visit editor |
-| `src/ui/` | modal, toast, status (tap for sync error), tabs (`#tab/<sub>` routes), tagPicker, tagFilter, searchAll (header 🔍 and `/`), radar |
+| `src/ui/` | modal, toast, status (rail button: tap for sync state, account, sign out), tabs (`#tab/<sub>` routes, renders the rail), icons (rail line icons), flag (framed flag plaque), tagPicker, tagFilter, searchAll (rail 🔍 and `/`), radar |
 | `tests/` | Vitest tests. `tests/fixtures/sample-backup.json` is synthetic data in the backup format |
-| `src/style.css` | All styles (CSS variables, light + dark) |
+| `src/style.css` | All styles. Atlas tokens on `:root`, light only. Generic kit first (rail, buttons, fields, chips, slips, modal), then the map tab's own rules |
 | `index.html` | Markup shell: header/nav, one `<section class="view">` per tab, modal, toast |
 | `public/data/a0.topo.json` | Countries = the provinces merged by country (so edges match exactly); names/props from Natural Earth 50m. Props: `n` name, `c` ADM0_A3, `ct` continent, `s` 1 if sovereign |
 | `public/data/a1.topo.json` | States/provinces (Natural Earth 10m admin-1, Visvalingam 36%, quantization 60000: Alamasim's detail). Props: `n` name, `c` ADM0_A3, `k` region key |
@@ -115,6 +115,17 @@ The map tab is a parchment "Chart of the World", ported from the author's Alamas
 
 - Trips: `placeIds` is the ordered route (drag to reorder in the trip editor). Picking a tier for a
   stop creates a visit with that `tripId`; a visit saved with a `tripId` appends its place to the route.
+
+## UI: the Atlas look everywhere
+The whole app is the parchment Atlas, not just the map tab. Navigation is a side rail of brass medals on
+the left (`#rail`, `.rbtn` + `.medal`), there is no top header. The generic tokens (`--bg --panel --ink
+--muted --line --accent`, tier colours) are remapped to the Atlas palette on `:root`, so shared classes
+(`.btn .card .kpi .sec .chip .seg .pill`, fields, `#modal`) are already themed. Fonts: IM Fell English SC
+(`--display`, headings/labels), IM Fell English (`--italic`), EB Garamond (`--body`, text and fields; fields
+stay >= 16px so iPhones don't zoom). Light only: dark mode was dropped on purpose.
+- `parchment.jpg` has a decorative border baked in: always use it at `230% auto` (as `.slip` does), never `cover`.
+- Don't put the parchment photo on each list card (heavy); cards use the flat `--slip` gradient.
+- SVG fragments inside lit templates need the `svg` tag (`ui/icons.ts`), or they become unknown HTML elements.
 
 ## Conventions
 - Render with lit-html `html\`\`` templates: interpolated values are escaped automatically. Never build HTML

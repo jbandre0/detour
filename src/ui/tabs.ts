@@ -1,4 +1,4 @@
-import { html, render } from 'lit-html';
+import { html, nothing, render } from 'lit-html';
 import { Geo } from '../map/geo';
 import { legend, resize, draw } from '../map';
 import { M } from '../map/mapState';
@@ -9,6 +9,7 @@ import { renderSettings } from '../views/settings';
 import { renderStats } from '../views/stats';
 import { renderTrips } from '../views/trips';
 import { $, $$ } from '../utils/dom';
+import { ICONS } from './icons';
 
 export const TABS: [string, string][] = [
   ['map', 'Map'], ['places', 'Places'], ['log', 'Log'], ['trips', 'Trips'], ['rank', 'Rank'], ['stats', 'Stats'], ['config', 'Settings'],
@@ -60,7 +61,10 @@ export function renderTab() {
 /** Switch views: nav highlight, visible section, map resize, then the tab's content. */
 export function renderAll() {
   render(
-    html`${TABS.map((t) => html`<button class=${t[0] === tab ? 'on' : ''} @click=${() => go(t[0])}>${t[1]}</button>`)}`,
+    html`${TABS.map(
+      (t) =>
+        html`<button class="rbtn ${t[0] === tab ? 'on' : ''}" title=${t[1]} aria-label=${t[1]} aria-current=${t[0] === tab ? 'page' : nothing} @click=${() => go(t[0])}><span class="medal">${ICONS[t[0]]}</span><span class="rl">${t[1]}</span></button>`,
+    )}`,
     $('#nav'),
   );
   $$('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + tab));

@@ -4,6 +4,7 @@ import { STATUS_CHOICES, TLABEL } from '../constants';
 import { cn, Geo, regionFor } from '../map/geo';
 import { axes, placeById, removeItem, S, upsert, visitsOf } from '../state/state';
 import type { Place } from '../types';
+import { flagBox } from '../ui/flag';
 import { go, route } from '../ui/tabs';
 import { tagChips } from '../ui/tagFilter';
 import { hasAllTags } from '../state/search';
@@ -55,9 +56,9 @@ export function renderPlaces() {
               (p.lastVisit || p.firstVisit ? ' · ' + fmtDate(p.lastVisit || p.firstVisit) : '') +
               (livedStr(p) ? ' · ' + livedStr(p) : '') +
               (nv > 1 ? ' · ' + nv + ' visits' : '');
-            return html`<div class="card" @click=${() => openPlace(p.id)}><div class="grow"><div class="t">${p.name}</div><div class="s">${sub}</div></div>${
+            return html`<div class="card" @click=${() => openPlace(p.id)}>${flagBox(p.country)}<div class="grow"><div class="t">${p.name}</div><div class="s">${sub}</div></div><div class="side">${
               p.tier ? html`<span class="pill ${p.tier === 'want' ? 'want' : 't-' + p.tier}">${TLABEL[p.tier]}</span>` : nothing
-            }<div class="score mono">${o ? o.toFixed(1) : '–'}</div></div>`;
+            }<div class="score mono">${o ? o.toFixed(1) : '–'}</div></div></div>`;
           })
         : S.places.length
           ? html`<div class="empty">No places match these filters.</div>`

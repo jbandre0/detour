@@ -27,7 +27,7 @@ function draw() {
   const v = view;
   render(
     html`<div class="box">
-      <div class="logo"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 26c6 0 4-8 9-8s3 8 9 8"/><circle cx="25" cy="8" r="3.2" style="stroke:var(--accent);fill:var(--accent)"/><path d="M25 11.5v6" style="stroke:var(--accent)"/></svg>Detour</div>
+      <img class="wm" src=${import.meta.env.BASE_URL + 'img/wordmark.png'} alt="Detour">
       ${v.step === 'email'
         ? html`<h2>Sign in</h2>
             <p class="s">We'll email you a link. No password.</p>

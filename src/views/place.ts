@@ -7,6 +7,7 @@ import { joinMonths, livedText, splitMonths } from '../state/summary';
 import type { Place, Tier, Visit } from '../types';
 import { closeModal, modal, tapAgain } from '../ui/modal';
 import { radar } from '../ui/radar';
+import { flagBox } from '../ui/flag';
 import { go, goSub } from '../ui/tabs';
 import { toast } from '../ui/toast';
 import { $ } from '../utils/dom';
@@ -44,7 +45,7 @@ export function renderPlacePage(id: string) {
   render(
     html`<div class="bar"><button class="btn ghost sm" @click=${() => go('places')}>← Places</button><span class="sp" style="flex:1"></span><button class="btn ghost sm" @click=${() => placeModal(p)}>Edit details</button></div>
       <div class="phead">
-        <div class="grow"><h2>${p.name}</h2><div class="s">${where}${totals.length ? ' · ' + totals.join(' · ') : ''}</div></div>
+        ${flagBox(p.country, 'lg')}<div class="grow"><h2>${p.name}</h2><div class="s">${where}${totals.length ? ' · ' + totals.join(' · ') : ''}</div></div>
         ${p.tier ? html`<span class="pill ${p.tier === 'want' ? 'want' : 't-' + p.tier}">${TLABEL[p.tier]}</span>` : html`<span class="pill none">No status</span>`}
       </div>
       <div class="acts-row">

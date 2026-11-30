@@ -39,41 +39,59 @@ function showRescue(s: SupabaseStore) {
   );
 }
 
-/** Header: sync status, who is signed in, sign-out button. */
+/** Account and sync details: the rail button is too small for the words, so tapping it opens this. */
+function statusModal(t: string) {
+  const s = store;
+  modal(
+    html`<h2>Account and sync</h2><div class="s"><b>${t}</b></div>${
+      s.user ? html`<div class="s" style="margin-top:6px">Signed in as <b>${s.user}</b></div>` : ''
+    }<div class="acts"><button class="btn ghost" @click=${closeModal}>Close</button><span class="sp"></span>${
+      s.error ? html`<button class="btn ghost" @click=${showError}>Sync problem details</button>` : ''
+    }${s.user ? html`<button class="btn accent" @click=${signOut}>Sign out</button>` : ''}</div>`,
+  );
+}
+
+/** Side rail: a sync status button (dot + one word). Tap for the full text, who is signed in, sign out. */
 export function status() {
   if (store instanceof SupabaseStore && store.rescue && !rescueShown) {
     rescueShown = true;
     showRescue(store);
   }
   let t = '';
+  let short = '';
   let w = false;
   if (store.mode === 'local') {
     t = 'Local mode: saved in this browser only';
+    short = 'Local';
     w = true;
   } else if (store.mode === 'offline') {
     t = 'Offline' + (store.pending ? ` · ${store.pending} unsynced` : ' · showing cached data');
+    short = 'Offline';
     w = true;
   } else if (store instanceof SupabaseStore && store.rescue) {
     t = 'Not saved to your account yet';
+    short = 'Unsaved';
     w = true;
   } else if (store.error) {
     t = store.pending ? `Not saved · ${store.pending} change${store.pending > 1 ? 's' : ''} queued` : 'Sync problem, retrying';
+    short = store.pending ? 'Unsaved' : 'Problem';
     w = true;
-  } else if (store.pending) t = 'Saving…';
-  else if (store.busy) t = 'Syncing…';
-  else t = 'Saved';
-
+  } else if (store.pending) {
+    t = 'Saving…';
+    short = 'Saving';
+  } else if (store.busy) {
+    t = 'Syncing…';
+    short = 'Syncing';
+  } else {
+    t = 'Saved';
+    short = 'Saved';
+  }
+  const dot = w ? 'warn' : store.pending || store.busy ? 'busy' : 'ok';
   const el = $('#status');
   el.className = w ? 'warn' : '';
-  el.title = store.error || '';
   render(
-    html`${store instanceof SupabaseStore && store.rescue
-      ? html`<button class="st linkish" @click=${() => showRescue(store as SupabaseStore)}>${t}</button>`
-      : store.error
-        ? html`<button class="st linkish" @click=${showError}>${t}</button>`
-        : html`<span class="st">${t}</span>`}${store.user
-      ? html`<span class="who" title=${store.user}>${store.user}</span><button class="btn ghost sm" @click=${signOut}>Sign out</button>`
-      : ''}`,
+    html`<button class="rbtn" title=${store.error || t} aria-label=${'Sync status: ' + t} @click=${() =>
+      store instanceof SupabaseStore && store.rescue ? showRescue(store) : statusModal(t)}><span class="medal"><i class="dot ${dot}"></i></span><span class="rl">${short}</span></button>`,
     el,
   );
 }
