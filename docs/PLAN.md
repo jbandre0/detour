@@ -71,8 +71,8 @@ Yasin's dashboard checklist (Supabase project shared with Daftar: change only wh
 3. Only if anyone installs on an iPhone: set up custom SMTP (Authentication > Emails > SMTP
    Settings, e.g. Resend free tier), then in Authentication > Emails > Templates > Magic Link add
    a line `Or enter this code: {{ .Token }}`. Both are project-wide, so Daftar's emails change too.
-4. After the live site shows your places and visits correctly and old tabs are closed: SQL Editor,
-   run `supabase/migrations/0003_drop_place_visit_columns.sql`.
+4. DONE (confirmed 2026-11-30: the old place columns no longer exist): `supabase/migrations/0003_drop_place_visit_columns.sql`.
+   Running it again just errors ("column tier does not exist"), which is harmless.
 
 Renaming the app/repo (done: Detour -> Wayfarer). Checklist for the GitHub + Supabase side:
 1. GitHub: Settings > General > Repository name. The Pages URL becomes `https://jbandre0.github.io/<new name>/`.

@@ -45,7 +45,7 @@ npm run preview
 | `data-import/*.json` | Yasin's real data. **Local only, gitignored, never commit** (repo is public). Import via Settings > Restore |
 | `reference/artifact-v8-single-file.html` | The last published artifact, everything inlined. Reference only |
 | `supabase/migrations/0001_init.sql` | Phase 2 schema: `detour_*` tables in a Supabase project SHARED with Daftar. Owner-only RLS |
-| `supabase/migrations/0002_visits.sql`, `0003_drop_place_visit_columns.sql` | Phase 3a: visits table + `detour_place_summary` view; then drop the old place columns (run 0003 only after the new app is live) |
+| `supabase/migrations/0002_visits.sql`, `0003_drop_place_visit_columns.sql` | Phase 3a: visits table + `detour_place_summary` view; then drop the old place columns (0003: ALREADY RUN on the live database, confirmed 2026-11-30: do not suggest it again) |
 | `supabase/migrations/0005_keep_data_on_user_delete.sql`, `0006_trash.sql` | No cascade from `auth.users`; deleted/truncated rows are copied to `detour_trash` with who did it |
 | `supabase/migrations/0004_grants.sql` | Explicit grants to `authenticated`: this shared project does not grant new tables automatically (caused "permission denied for table detour_trips") |
 | `supabase/later/sharing.sql` | Optional brother-to-brother map sharing (Phase 5) |
