@@ -98,6 +98,8 @@ The map tab is a parchment "Chart of the World", ported from the author's Alamas
   at unit scale and only scaled per resize (`unit()` in `render.ts`); projection uses `precision(0)`.
   Don't re-project ~330k points per resize (took ~0.5 s). Don't go back to a separate 50m country
   file: its lines don't sit on the province lines.
+- Country names sit at Natural Earth's label point (`atlas.json` `lab`), stretched along the country. Where that
+  point is poor, `LABEL_AT` in `chart.ts` overrides it (Russia: NE's point is over the Baltic, so it is centred in Siberia).
 - Region borders ink in at zoom > 2, province names at >= 3.2, capitals/cities at >= 2.6.
 
 ## Bugs already hit (do not reintroduce)

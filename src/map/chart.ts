@@ -25,6 +25,13 @@ export function fitChart(box: { x: number; y: number; w: number; h: number }) {
   };
 }
 
+/**
+ * Where a country's name is centred (lon, lat) when Natural Earth's label point is a poor spot.
+ * Russia's is in the far west (44.7E, over the Baltic and Finland), so its long name spilled over its
+ * neighbours: it is centred in Siberia instead, over the bulk of the country.
+ */
+export const LABEL_AT: Record<string, [number, number]> = { RUS: [96, 62] };
+
 /** Watercolour tints (fill, pooled edge), from Alamasim. */
 export const TINTS: [string, string][] = [
   ['#f2a89f', '#c4584f'],

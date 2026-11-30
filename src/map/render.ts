@@ -6,7 +6,7 @@ import * as d3 from 'd3';
 import { RANK } from '../constants';
 import { D } from '../state/state';
 import { $ } from '../utils/dom';
-import { degLabel, fitChart, LAT_N, LAT_S, mercY, principalAxis, TINTS } from './chart';
+import { degLabel, fitChart, LABEL_AT, LAT_N, LAT_S, mercY, principalAxis, TINTS } from './chart';
 import { buildPaper, INK, paper } from './decor';
 import { Geo, type GFeature } from './geo';
 import { M } from './mapState';
@@ -140,7 +140,7 @@ export function resize() {
       if (q && isFinite(q[0]) && isFinite(q[1])) pts.push(q as [number, number]);
     }
     const ax = principalAxis(pts);
-    const lab = Geo.atlas[c.properties.c]?.lab;
+    const lab = LABEL_AT[c.properties.c] ?? Geo.atlas[c.properties.c]?.lab;
     const lp = lab ? M.proj(lab) : null;
     const nl = M.neat;
     const inChart = (q: [number, number] | null) => !!q && q[1] > nl.y0 + 4 && q[1] < nl.y1 - 4;
