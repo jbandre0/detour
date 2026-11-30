@@ -33,8 +33,8 @@ npm run preview
 | `tests/` | Vitest tests. `tests/fixtures/sample-backup.json` is synthetic data in the backup format |
 | `src/style.css` | All styles (CSS variables, light + dark) |
 | `index.html` | Markup shell: header/nav, one `<section class="view">` per tab, modal, toast |
-| `public/data/a0.topo.json` | Countries (Natural Earth 50m, simplified). Props: `n` name, `c` ADM0_A3, `ct` continent, `s` 1 if sovereign |
-| `public/data/a1.topo.json` | States/provinces (Natural Earth 10m admin-1, simplified 3%). Props: `n` name, `c` ADM0_A3, `k` region key |
+| `public/data/a0.topo.json` | Countries = the provinces merged by country (so edges match exactly); names/props from Natural Earth 50m. Props: `n` name, `c` ADM0_A3, `ct` continent, `s` 1 if sovereign |
+| `public/data/a1.topo.json` | States/provinces (Natural Earth 10m admin-1, Visvalingam 36%, quantization 60000: Alamasim's detail). Props: `n` name, `c` ADM0_A3, `k` region key |
 | `public/data/cities.json` | 3,119 searchable cities: `[name, ADM0_A3, admin1Name, lon, lat, pop]`, pop >= 100k or capital |
 | `data-import/*.json` | Yasin's real data. **Local only, gitignored, never commit** (repo is public). Import via Settings > Restore |
 | `reference/artifact-v8-single-file.html` | The last published artifact, everything inlined. Reference only |
@@ -46,7 +46,7 @@ npm run preview
 | `docs/PLAN.md` | Phases, scope, model recommendations |
 | `docs/PROMPTS.md` | Paste-ready prompts for each phase |
 | `docs/LEGACY-FORMAT.md` | The backup JSON format. This is the import contract, keep it working |
-| `scripts/` | How the map data was built, to regenerate or change detail level |
+| `scripts/` | Map data build: `build-geo.sh` (slim, simplify, merge countries), `fill-null-geo.mjs` (puts back shapes too tiny to survive, e.g. Vatican), `check-geo.mjs` (fails if any region/country key changes) |
 
 ## App structure today (TypeScript modules, rendering with lit-html)
 Tabs: Map, Places, Log (experiences), Trips, Rank (head-to-head Elo), Stats, Settings.
@@ -88,6 +88,10 @@ The map tab is a parchment "Chart of the World", ported from the author's Alamas
   a gilt edge and their flag; **My travels** paints only visits by tier. Regions / Countries and the
   tier chips work in both. In My travels + Regions, a country with any visit only gets the faint
   partial wash: a country-level mark must NOT paint every region (a real complaint).
+- Border detail matches Alamasim (same Natural Earth source and settings). Shapes are projected once
+  at unit scale and only scaled per resize (`unit()` in `render.ts`); projection uses `precision(0)`.
+  Don't re-project ~330k points per resize (took ~0.5 s). Don't go back to a separate 50m country
+  file: its lines don't sit on the province lines.
 - Region borders ink in at zoom > 2, province names at >= 3.2, capitals/cities at >= 2.6.
 
 ## Bugs already hit (do not reintroduce)

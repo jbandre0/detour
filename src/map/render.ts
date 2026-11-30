@@ -6,7 +6,7 @@ import * as d3 from 'd3';
 import { RANK } from '../constants';
 import { D } from '../state/state';
 import { $ } from '../utils/dom';
-import { degLabel, fitChart, principalAxis, TINTS } from './chart';
+import { degLabel, fitChart, LAT_N, LAT_S, mercY, principalAxis, TINTS } from './chart';
 import { buildPaper, INK, paper } from './decor';
 import { Geo, type GFeature } from './geo';
 import { M } from './mapState';
@@ -46,6 +46,38 @@ export const hooks = { afterResize: () => {} };
 /** Projected (zoom 1) position of a lon/lat. */
 export const P = (lon: number, lat: number) => M.proj!([lon, lat]) as [number, number];
 
+type Bounds = [[number, number], [number, number]];
+type UnitShape = { p: Path2D; b: Bounds; bm?: Bounds; c?: [number, number] };
+type UnitCache = Map<GFeature, UnitShape> & { coast?: Path2D | null; borders?: Path2D | null; inner?: Path2D | null };
+let unitCache: UnitCache | null = null;
+
+/** Every shape projected once at scale 1, translate 0, clipped to the unit neatline (see resize). */
+function unit() {
+  if (unitCache) return unitCache;
+  // The neatline at scale 1, translate 0 (d3: y = -mercY(lat)).
+  const proj = d3.geoMercator().scale(1).translate([0, 0]).precision(0)
+    .clipExtent([[-Math.PI, -mercY(LAT_N)], [Math.PI, -mercY(LAT_S)]]);
+  const gp = d3.geoPath(proj);
+  const path2d = (g: d3.GeoPermissibleObjects) => {
+    const p = new Path2D();
+    d3.geoPath(proj, p as unknown as CanvasRenderingContext2D)(g);
+    return p;
+  };
+  const cache: UnitCache = new Map();
+  for (const f0 of [...Geo.a0, ...Geo.a1]) {
+    const s: UnitShape = { p: path2d(f0), b: gp.bounds(f0) };
+    if (f0._main) {
+      s.bm = gp.bounds(f0._main);
+      s.c = gp.centroid(f0._main);
+    }
+    cache.set(f0, s);
+  }
+  cache.coast = Geo.coast ? path2d(Geo.coast) : null;
+  cache.borders = Geo.borders ? path2d(Geo.borders) : null;
+  cache.inner = Geo.inner ? path2d(Geo.inner) : null;
+  return (unitCache = cache);
+}
+
 export function resize() {
   if (!Geo.ready) return;
   const box = $('#mapbox');
@@ -64,28 +96,36 @@ export function resize() {
   const f = fitChart({ x: narrow ? 22 : 40, y: narrow ? 30 : 44, w: W - (narrow ? 44 : 80), h: H - (narrow ? 60 : 92) });
   M.pk = f.scale;
   M.neat = f.neat;
-  M.proj = d3.geoMercator().scale(f.scale).translate(f.translate).clipExtent([[f.neat.x0, f.neat.y0], [f.neat.x1, f.neat.y1]]);
-  const gp = d3.geoPath(M.proj);
-  const path2d = (g: d3.GeoPermissibleObjects) => {
+  // precision(0): no adaptive resampling. The borders are dense (Alamasim detail), so it adds nothing.
+  M.proj = d3.geoMercator().scale(f.scale).translate(f.translate).precision(0).clipExtent([[f.neat.x0, f.neat.y0], [f.neat.x1, f.neat.y1]]);
+  // Shapes are projected once at unit scale (unit()), then only scaled + shifted per resize: Mercator
+  // at a new size is the same picture times k plus a translation. Projecting ~330k points on every
+  // resize took ~0.5 s. Path2D objects live in zoom-1 projected coordinates (hit-testing uses them too).
+  const U = unit();
+  const k = f.scale;
+  const [tx, ty] = f.translate;
+  const m = new DOMMatrix([k, 0, 0, k, tx, ty]);
+  const scaled = (u: Path2D) => {
     const p = new Path2D();
-    d3.geoPath(M.proj!, p as unknown as CanvasRenderingContext2D)(g);
+    p.addPath(u, m);
     return p;
   };
-  // Path2D objects are built once per resize in projected coordinates (hit-testing uses them too).
+  const bx = (b: Bounds): Bounds => [[k * b[0][0] + tx, k * b[0][1] + ty], [k * b[1][0] + tx, k * b[1][1] + ty]];
   const land = new Path2D();
   for (const f0 of [...Geo.a0, ...Geo.a1]) {
-    f0._p = path2d(f0);
-    f0._b = gp.bounds(f0);
-    if (f0._main) {
-      f0._bm = gp.bounds(f0._main);
-      f0._c = gp.centroid(f0._main);
+    const u = U.get(f0)!;
+    f0._p = scaled(u.p);
+    f0._b = bx(u.b);
+    if (u.bm) {
+      f0._bm = bx(u.bm);
+      f0._c = [k * u.c![0] + tx, k * u.c![1] + ty];
     }
   }
   for (const c of Geo.a0) land.addPath(c._p!);
   M.paths = {
-    coast: Geo.coast ? path2d(Geo.coast) : null,
-    borders: Geo.borders ? path2d(Geo.borders) : null,
-    inner: Geo.inner ? path2d(Geo.inner) : null,
+    coast: U.coast ? scaled(U.coast) : null,
+    borders: U.borders ? scaled(U.borders) : null,
+    inner: U.inner ? scaled(U.inner) : null,
     land,
   };
   // Country label anchors: Natural Earth's label point, set along the long axis of the main shape.
