@@ -4,12 +4,18 @@ import { SupabaseStore } from '../state/supabaseStore';
 import { redirectUrl, supabase } from '../supabase';
 import { $ } from '../utils/dom';
 import { closeModal, modal } from './modal';
+import { knockedOutWordmark, WORDMARK } from './wordmark';
 
 type View =
   | { step: 'email'; error?: string | null; busy?: boolean }
   | { step: 'sent'; email: string; codeOpen?: boolean; error?: string | null; busy?: boolean };
 let view: View = { step: 'email' };
 let lastEmail = '';
+let wordmarkSrc = WORDMARK;
+void knockedOutWordmark().then((u) => {
+  wordmarkSrc = u;
+  if (document.body.classList.contains('signed-out')) draw();
+});
 
 /** Full-screen sign-in. Magic link only. */
 export function showSignIn(error?: string | null) {
@@ -27,7 +33,7 @@ function draw() {
   const v = view;
   render(
     html`<div class="box">
-      <img class="wm" src=${import.meta.env.BASE_URL + 'img/wordmark.png'} alt="Detour">
+      <img class="wm" src=${wordmarkSrc} alt="Detour">
       ${v.step === 'email'
         ? html`<h2>Sign in</h2>
             <p class="s">We'll email you a link. No password.</p>

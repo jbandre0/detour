@@ -47,13 +47,13 @@ export function renderRank() {
     html`<div class="bar"><h2>Head to head</h2></div>${
       !duel
         ? html`<div class="empty">Log at least two visited places, then come back to fight them against each other.</div>`
-        : html`<div class="s" style="color:var(--muted)">Which one was better overall? Go with your gut. Your ranking builds itself.</div><div class="vs">${duel.map(
+        : html`<div class="lead">Which one was better overall? Go with your gut. Your ranking builds itself.</div><div class="vs">${duel.map(
             (p) => html`<button @click=${() => vote(p.id)}>${p.name}<small>${[p.regionName, cn(p.country)].filter(Boolean).join(', ')}</small></button>`,
           )}</div><div style="text-align:center"><button class="btn ghost sm" @click=${() => { pickDuel(); renderRank(); }}>Can't compare these</button></div>`
     }${
       rk.length
         ? html`<div class="grp">Your ranking</div>${rk.map(
-            (p, i) => html`<div class="card" @click=${() => openPlace(p.id)}><div class="score mono" style="text-align:left;min-width:34px">${i + 1}</div><div class="grow"><div class="t">${p.name}</div><div class="s">${cn(p.country) + ' · ' + p.matches + ' match' + (p.matches > 1 ? 'es' : '')}</div></div><div class="s mono">${p.elo}</div></div>`,
+            (p, i) => html`<div class="card" @click=${() => openPlace(p.id)}><span class="medal rknum">${i + 1}</span><div class="grow"><div class="t">${p.name}</div><div class="s">${cn(p.country) + ' · ' + p.matches + ' match' + (p.matches > 1 ? 'es' : '')}</div></div><div class="s mono">${p.elo}</div></div>`,
           )}<div style="margin-top:10px"><button class="btn ghost sm" @click=${() => {
             S.places.forEach((p) => {
               p.elo = 1500;

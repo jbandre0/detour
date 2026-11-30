@@ -6,6 +6,7 @@ import { $ } from '../utils/dom';
 import { Geo } from './geo';
 import { M, type ColorMode, type ViewMode } from './mapState';
 import { draw } from './render';
+import { knockedOutWordmark, WORDMARK } from '../ui/wordmark';
 
 const VIEWS: [ViewMode, string][] = [['regions', 'Regions'], ['countries', 'Countries']];
 const COLORS: [ColorMode, string, string][] = [
@@ -71,33 +72,11 @@ function dial(n: number) {
 let wordmark = '';
 function loadWordmark() {
   if (wordmark) return;
-  wordmark = import.meta.env.BASE_URL + 'img/wordmark.png';
-  const im = new Image();
-  im.onload = () => {
-    try {
-      const c = document.createElement('canvas');
-      c.width = im.naturalWidth;
-      c.height = im.naturalHeight;
-      const g = c.getContext('2d')!;
-      g.drawImage(im, 0, 0);
-      const d = g.getImageData(0, 0, c.width, c.height);
-      const px = d.data;
-      for (let i = 0; i < px.length; i += 4) {
-        const lum = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2];
-        const a = Math.max(0, Math.min(1, (225 - lum) / 150));
-        px[i] = 24;
-        px[i + 1] = 38;
-        px[i + 2] = 64;
-        px[i + 3] = Math.round(a * 255);
-      }
-      g.putImageData(d, 0, 0);
-      wordmark = c.toDataURL('image/png');
-      renderView();
-    } catch {
-      /* keep the original image */
-    }
-  };
-  im.src = wordmark;
+  wordmark = WORDMARK;
+  void knockedOutWordmark().then((u) => {
+    wordmark = u;
+    renderView();
+  });
 }
 
 let plaqueOpen = (() => {

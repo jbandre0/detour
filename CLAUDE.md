@@ -29,7 +29,7 @@ npm run preview
 | `public/manifest.webmanifest`, `public/img/icon-*.png` | PWA manifest + icons (paths relative, so they work under `/detour/`) |
 | `src/map/` | `geo.ts` (load/lookups, atlas colours, ink meshes), `chart.ts` (pure: projection fit, colouring, label axis), `render.ts` (static chart), `fx.ts` (animated layer), `decor.ts` (paper, roses, ships, serpents, flags), `hit.ts`, `panel.ts` (country ledger, search), `viewbar.ts` (cartouche, dial, plaque), `mapState.ts` |
 | `src/views/` | One file per tab: places, log, trips, rank, stats, settings (each has its modal). `place.ts`: place page `#places/<id>` + visit editor |
-| `src/ui/` | modal, toast, status (rail button: tap for sync state, account, sign out), tabs (`#tab/<sub>` routes, renders the rail), icons (rail line icons), flag (framed flag plaque), tagPicker, tagFilter, searchAll (rail 🔍 and `/`), radar |
+| `src/ui/` | modal, toast, status (rail button: tap for sync state, account, sign out), tabs (`#tab/<sub>` routes, renders the rail), icons (rail line icons), flag (framed flag plaque), wordmark (ink-only wordmark), tagPicker, tagFilter, searchAll (rail 🔍 and `/`), radar |
 | `tests/` | Vitest tests. `tests/fixtures/sample-backup.json` is synthetic data in the backup format |
 | `src/style.css` | All styles. Atlas tokens on `:root`, light only. Generic kit first (rail, buttons, fields, chips, slips, modal), then the map tab's own rules |
 | `index.html` | Markup shell: header/nav, one `<section class="view">` per tab, modal, toast |
@@ -126,6 +126,13 @@ stay >= 16px so iPhones don't zoom). Light only: dark mode was dropped on purpos
 - `parchment.jpg` has a decorative border baked in: always use it at `230% auto` (as `.slip` does), never `cover`.
 - Don't put the parchment photo on each list card (heavy); cards use the flat `--slip` gradient.
 - SVG fragments inside lit templates need the `svg` tag (`ui/icons.ts`), or they become unknown HTML elements.
+- Phone rules live in a `@media (max-width:720px)` block placed BEFORE some base rules in `style.css`
+  (place header, `.vs`). Same specificity, later wins, so those overrides are written `main .phead`, `main .vs`.
+  Check at 375px after touching them.
+- The wordmark has a cream background: use `ui/wordmark.ts` (`knockedOutWordmark()`, ink only) on parchment, as the map
+  cartouche and sign-in do. Plain `<img>` shows a pale rectangle.
+- Contrast was checked (WCAG): body/muted/ink-2 text, buttons, pills all >= 4.5:1. Pressed brass is `#6b4f1f -> #86642a`
+  (the map's own pressed buttons use a lighter brass and were left alone).
 
 ## Conventions
 - Render with lit-html `html\`\`` templates: interpolated values are escaped automatically. Never build HTML
