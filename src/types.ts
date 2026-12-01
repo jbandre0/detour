@@ -43,6 +43,13 @@ export interface Place extends Doc {
   tags: string[];
   elo: number;
   matches: number;
+  // ---- Bucket list planner (wishlist places). 0 / '' = not set. Optional: older data has none.
+  /** 1 = next up, 2 = soon, 3 = someday. */
+  bucketPriority?: number;
+  /** The year you hope to go. */
+  targetYear?: number;
+  /** A language to learn before going. */
+  learnLanguage?: string;
 }
 
 export interface Experience extends Doc {

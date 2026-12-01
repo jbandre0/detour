@@ -5,9 +5,10 @@ import { cn, Geo, locate, regionFor } from '../map/geo';
 import { axes, placeById, removeItem, S, upsert, visitsOf } from '../state/state';
 import type { Place } from '../types';
 import { flagBox } from '../ui/flag';
-import { go, route } from '../ui/tabs';
+import { go, goSub, route } from '../ui/tabs';
 import { tagChips } from '../ui/tagFilter';
 import { hasAllTags } from '../state/search';
+import { renderBucket } from './bucket';
 import { openPlace, renderPlacePage } from './place';
 import { closeModal, modal, tapAgain } from '../ui/modal';
 import { radar } from '../ui/radar';
@@ -21,6 +22,7 @@ export const pf = { q: '', tier: '', sort: 'recent' as 'recent' | 'rating' | 'na
 
 export function renderPlaces() {
   const r = route();
+  if (r.tab === 'places' && r.sub === 'bucket') return renderBucket();
   if (r.tab === 'places' && r.sub) return renderPlacePage(r.sub);
   let list = S.places.slice();
   if (pf.tier) list = list.filter((p) => p.tier === pf.tier);
@@ -47,7 +49,7 @@ export function renderPlaces() {
         pf.tier = t;
         renderPlaces();
       }}>${t ? TLABEL[t] : 'All'}</button>`,
-    )}</div>${tagChips(S.places, pf, renderPlaces)}${
+    )}<button class="chip ghostchip" @click=${() => goSub('places', 'bucket')}>Bucket list ›</button></div>${tagChips(S.places, pf, renderPlaces)}${
       list.length
         ? list.map((p) => {
             const o = overall(p.ratings);

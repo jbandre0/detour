@@ -12,6 +12,7 @@ import { go, goSub } from '../ui/tabs';
 import { toast } from '../ui/toast';
 import { $ } from '../utils/dom';
 import { days, fmtDate, overall, uid } from '../utils/format';
+import { bucketControls } from './bucket';
 import { expModal } from './log';
 import { placeModal } from './places';
 import { tripModal } from './trips';
@@ -81,7 +82,7 @@ export function renderPlacePage(id: string) {
               <label class="wl"><input type="checkbox" .checked=${!!p.wishlist} @change=${(e: Event) => {
                 p.wishlist = (e.target as HTMLInputElement).checked;
                 upsert('places', p);
-              }}> On my wishlist (want to go)</label>`
+              }}> On my wishlist (want to go)</label>${p.wishlist ? html`<div class="lbl" style="margin-top:12px">Bucket list</div>${bucketControls(p)}` : nothing}`
       }</div>
       ${albums.length
         ? html`<div class="sec"><h3>Photo albums</h3>${albums.map(

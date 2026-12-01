@@ -73,6 +73,11 @@ const ms = (s: string | null | undefined) => {
   return Number.isFinite(t) ? t : undefined;
 };
 /** null -> '' for fields the views treat as strings. */
+/** A whole number within [lo, hi], else null. */
+const inRange = (v: unknown, lo: number, hi: number): number | null => {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+  return Number.isInteger(n) && n >= lo && n <= hi ? n : null;
+};
 const s0 = (v: string | null | undefined) => v ?? '';
 const n0 = (v: number | null | undefined) => (v == null ? '' : v);
 
@@ -94,6 +99,10 @@ export interface PlaceRow {
   tags: string[];
   elo: number;
   matches: number;
+  /** Bucket list planner (0008_phase5.sql). The summary view also returns course_holes / course_par (Disc golf). */
+  bucket_priority: number | null;
+  target_year: number | null;
+  learn_language: string | null;
   updated_at: string;
 }
 
@@ -199,6 +208,9 @@ export function placeToRow(p: Place, userId: string, legacyId: string | null = n
     tags: strArr(p.tags),
     elo: int(p.elo) ?? 1500,
     matches: int(p.matches) ?? 0,
+    bucket_priority: inRange(p.bucketPriority, 1, 3),
+    target_year: inRange(p.targetYear, 1900, 2200),
+    learn_language: str(String(p.learnLanguage ?? '').trim().slice(0, 80)),
     updated_at: iso(p._t),
   };
 }
@@ -314,6 +326,9 @@ export function rowToPlace(r: PlaceSummaryRow): Place {
     tags: [...(r.tags || [])],
     elo: r.elo,
     matches: r.matches,
+    bucketPriority: r.bucket_priority ?? 0,
+    targetYear: r.target_year ?? 0,
+    learnLanguage: s0(r.learn_language),
     _t: ms(r.updated_at),
   };
 }

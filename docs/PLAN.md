@@ -91,7 +91,7 @@ Install: iPhone: Safari > Share > Add to Home Screen. Android: Chrome > menu > I
 - **Photos** (DONE as links, not storage): one album link (Google/Apple Photos) per visit and per trip, shown on the place page and trip cards. See CLAUDE.md "Photo albums".
 - **Year in review** (DONE): Wrapped-style page per year at `#stats/<year>` (countries with first-time marks, nights, days on the road, km, where you slept most, best-rated, trips, home for a while, experiences, languages, share). See CLAUDE.md.
 - **Disc golf mode**: courses as places with a course type, rounds as experiences with scores.
-- **Bucket list planner**: wishlist places with priority and target year, tied to language goals.
+- **Bucket list planner** (DONE): wishlist places with priority, target year and a language to learn, planner at `#places/bucket`, controls on the place page. Needs `0008_phase5.sql`. See CLAUDE.md.
 - **Costs**: per-trip budget vs actual by category, cost per day.
 - **Offline-first** (DONE): the app opens offline (service worker + self-hosted fonts), starts from the saved login without a connection; edits queue and sync on reconnect. See CLAUDE.md "Offline".
 - **UN-193 counter**: explicit country list instead of the Natural Earth 204.

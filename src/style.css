@@ -254,6 +254,17 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brass-d);outline
 .albumlink{display:inline-flex;gap:6px;align-items:center;margin-top:5px;color:var(--brass-d);font-family:var(--display);font-size:13px;letter-spacing:.06em;text-decoration:none}
 .albumlink svg{width:16px;height:16px}
 .albumlink:hover{color:var(--seal)}
+.bk-row{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px dotted rgba(91,70,48,.45)}
+.sec h3+.bk-row{border-top:0}
+.bk-row .grow{min-width:0;cursor:pointer}
+.bk-row .t{font-weight:600;font-size:18px}
+.bk-row .s{color:var(--ink-2);font-family:var(--italic);font-style:italic;font-size:14.5px}
+.bk-row:hover .t{color:var(--seal)}
+.bk-ctl{display:flex;flex-wrap:wrap;gap:6px 10px}
+.bk-ctl label{display:flex;flex-direction:column;gap:2px;font-family:var(--display);font-size:11.5px;letter-spacing:.08em;color:var(--ink-2);text-transform:uppercase}
+.bk-ctl select{width:auto;min-width:104px;padding:5px 8px;font-size:15px}
+.bk-ctl input{width:124px;padding:5px 8px;font-size:15px;text-transform:none;letter-spacing:0}
+@media (max-width:720px){.bk-row{grid-template-columns:auto 1fr}.bk-row .bk-ctl{grid-column:1 / -1}}
 .wl{display:flex;gap:8px;align-items:center;font-size:16px;cursor:pointer}
 .radar-wrap{display:flex;justify-content:center}
 .notes{white-space:pre-wrap}

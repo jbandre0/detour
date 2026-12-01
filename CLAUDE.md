@@ -50,6 +50,7 @@ npm run preview
 | `supabase/migrations/0002_visits.sql`, `0003_drop_place_visit_columns.sql` | Phase 3a: visits table + `detour_place_summary` view; then drop the old place columns (0003: ALREADY RUN on the live database, confirmed 2026-11-30: do not suggest it again) |
 | `supabase/migrations/0005_keep_data_on_user_delete.sql`, `0006_trash.sql` | No cascade from `auth.users`; deleted/truncated rows are copied to `detour_trash` with who did it |
 | `supabase/migrations/0007_photo_links.sql` | `photo_url` on visits and trips (album link). Run it BEFORE the app version that writes it goes live, or visit/trip saves are refused and stay queued |
+| `supabase/migrations/0008_phase5.sql` | ONE migration for Phase 5: places `bucket_priority`, `target_year`, `learn_language` (Bucket list) and `course_holes`, `course_par` (Disc golf), experiences `strokes` (Disc golf), trips `budget`, `expenses` JSON (Costs); recreates `detour_place_summary` with the new place columns appended. Run BEFORE the app version that writes them goes live (saves are refused and stay queued until then) |
 | `supabase/migrations/0004_grants.sql` | Explicit grants to `authenticated`: this shared project does not grant new tables automatically (caused "permission denied for table detour_trips") |
 | `supabase/later/sharing.sql` | Optional brother-to-brother map sharing (Phase 5) |
 | `docs/PLAN.md` | Phases, scope, model recommendations |
@@ -130,6 +131,15 @@ The map tab is a parchment "Chart of the World", ported from the author's Alamas
   added; saving opens its page. Don't put time fields back into `placeModal`.
 - Trips: `placeIds` is the ordered route (drag to reorder in the trip editor). Picking a tier for a
   stop creates a visit with that `tripId`; a visit saved with a `tripId` appends its place to the route.
+
+## Bucket list planner
+`Place` has optional `bucketPriority` (1 next up, 2 soon, 3 someday, 0 = none), `targetYear` (0 = none), `learnLanguage`.
+A place is "on the list" when `tier === 'want'` (wishlist and no visits): add a visit and it leaves the list on its own.
+`state/bucket.ts` (pure, tested): `planBucket` groups by target year (soonest first, "no year yet" last, years that
+have passed are marked), ordered by priority then name; `languageGroups` merges spelling and case. `views/bucket.ts`:
+the planner at `#places/bucket` (chip "Bucket list ›" on Places) and `bucketControls(p)`, also shown on the place page
+under the wishlist box. Saves on every change. The controls bind with `live()` on purpose: when a row moves, lit
+reuses its dropdowns for the next place and would keep the value just chosen.
 
 ## Year in review
 Stats has a "Year in review" button -> `#stats/<year>` (`views/review.ts`, calculations in pure `state/review.ts`, tested).
