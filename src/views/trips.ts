@@ -228,7 +228,8 @@ function itinerary(box: HTMLElement, t: Trip) {
         const ex = visitOf.get(id);
         if (ex && tier && ex.tier !== tier) saveVisit({ ...ex, tier });
         else if (!ex && tier) {
-          saveVisit(newVisit(id, { tripId: trip.id, tier, start: trip.start, end: trip.end }));
+          // A day trip is one day (the trip's first day; edit it on the place page), anything longer spans the trip.
+          saveVisit(newVisit(id, { tripId: trip.id, tier, start: trip.start, end: tier === 'day' ? trip.start : trip.end }));
           created++;
         }
       }

@@ -143,7 +143,7 @@ export function visitFields(v: Visit, ids: { pre: string }) {
   const lived = v.monthsLived === '' || v.monthsLived == null ? null : splitMonths(+v.monthsLived);
   return html`<div class="two"><div class="f"><label>How long</label><select id=${id('tier')}>${TIERS.map(
     (t) => html`<option value=${t.id} ?selected=${t.id === v.tier}>${t.label}</option>`,
-  )}</select></div><div><div class="f" id=${id('nw')}><label>Nights</label><input type="number" id=${id('nights')} min="0" step="1" .value=${String(v.nights ?? '')}></div><div class="f" id=${id('yw')} style="display:none"><label>Time lived</label><div class="two"><input type="number" id=${id('years')} min="0" step="any" placeholder="Years" .value=${lived ? String(lived.years || '') : ''}><input type="number" id=${id('months')} min="0" step="any" placeholder="Months" .value=${lived ? String(lived.months || '') : ''}></div></div></div></div><div class="two"><div class="f"><label>From</label><input type="date" id=${id('start')} .value=${v.start}></div><div class="f"><label>To</label><input type="date" id=${id('end')} .value=${v.end}></div></div>`;
+  )}</select></div><div><div class="f" id=${id('nw')}><label>Nights</label><input type="number" id=${id('nights')} min="0" step="1" .value=${String(v.nights ?? '')}></div><div class="f" id=${id('yw')} style="display:none"><label>Time lived</label><div class="two"><input type="number" id=${id('years')} min="0" step="any" placeholder="Years" .value=${lived ? String(lived.years || '') : ''}><input type="number" id=${id('months')} min="0" step="any" placeholder="Months" .value=${lived ? String(lived.months || '') : ''}></div></div></div></div><div class="two"><div class="f"><label id=${id('sl')}>From</label><input type="date" id=${id('start')} .value=${v.start}></div><div class="f" id=${id('ew')}><label>To</label><input type="date" id=${id('end')} .value=${v.end}></div></div>`;
 }
 
 /** Wire the shared fields: show nights or years/months, suggest nights from the dates. */
@@ -151,8 +151,13 @@ export function wireVisitFields(box: HTMLElement, pre: string) {
   const g = (s: string) => $<HTMLInputElement>('#' + pre + s, box);
   const sync = () => {
     const live = g('tier').value === 'live';
-    g('nw').style.display = live ? 'none' : '';
+    // A day trip is one day: one date, no nights, and the end is the start (no second date to pick).
+    const day = g('tier').value === 'day';
+    if (day) g('end').value = g('start').value;
+    g('nw').style.display = live || day ? 'none' : '';
     g('yw').style.display = live ? '' : 'none';
+    g('ew').style.display = day ? 'none' : '';
+    g('sl').textContent = day ? 'Date' : 'From';
     const d = days(g('start').value, g('end').value);
     g('nights').placeholder = d > 1 ? String(d - 1) + ' (from dates)' : '';
   };
@@ -167,14 +172,14 @@ export function readVisitFields(box: HTMLElement, pre: string, v: Visit): string
   const g = (s: string) => $<HTMLInputElement>('#' + pre + s, box);
   v.tier = g('tier').value as Tier;
   v.start = g('start').value;
-  v.end = g('end').value;
+  v.end = v.tier === 'day' ? v.start : g('end').value; // a day trip is one day
   if (v.start && v.end && v.end < v.start) return 'The end date is before the start date';
   if (v.tier === 'live') {
     v.monthsLived = joinMonths(g('years').value, g('months').value);
     v.nights = '';
   } else {
     const d = days(v.start, v.end);
-    v.nights = g('nights').value !== '' ? Math.max(0, Math.round(+g('nights').value)) : d > 1 ? d - 1 : '';
+    v.nights = v.tier !== 'day' && g('nights').value !== '' ? Math.max(0, Math.round(+g('nights').value)) : d > 1 ? d - 1 : '';
     v.monthsLived = '';
   }
   return null;
