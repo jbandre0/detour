@@ -1,7 +1,7 @@
 import { html, nothing, render } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { STATUS_CHOICES, TLABEL } from '../constants';
-import { cn, Geo, regionFor } from '../map/geo';
+import { cn, Geo, locate, regionFor } from '../map/geo';
 import { axes, placeById, removeItem, S, upsert, visitsOf } from '../state/state';
 import type { Place } from '../types';
 import { flagBox } from '../ui/flag';
@@ -15,6 +15,7 @@ import { tagPicker } from '../ui/tagPicker';
 import { toast } from '../ui/toast';
 import { $ } from '../utils/dom';
 import { fmtDate, livedStr, overall, splitTags, uid } from '../utils/format';
+import { parseCoords } from '../utils/coords';
 
 export const pf = { q: '', tier: '', sort: 'recent' as 'recent' | 'rating' | 'name', tags: new Set<string>(), allTags: false };
 
@@ -89,7 +90,7 @@ export function placeModal(existing?: Place | null, prefill?: Partial<Place>, op
       isNew
         ? html`<div class="f"><label>Find a city</label><input type="search" id="pcity" placeholder="Start typing a city, e.g. Marrakesh" autocomplete="off"><div class="sl" id="pcs" style="display:none"></div></div>`
         : nothing
-    }<div class="f"><label>Name</label><input type="text" id="pname" .value=${p.name}></div><div class="two"><div class="f"><label>Country</label><select id="pcountry"><option value="">Choose…</option>${countries.map(
+    }<div class="f"><label>Name</label><input type="text" id="pname" .value=${p.name}></div><div class="f"><label>Paste coordinates (optional)</label><input type="text" id="pcoord" inputmode="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="From Google Maps, e.g. 33°31′20″N, 5°06′42″W"><div class="hint" id="pcoordhint"></div></div><div class="two"><div class="f"><label>Country</label><select id="pcountry"><option value="">Choose…</option>${countries.map(
       (f) => html`<option value=${f.properties.c}>${f.properties.n}</option>`,
     )}</select></div><div class="f"><label>State / province</label><select id="pregion"></select></div></div>${
       isNew
@@ -116,7 +117,7 @@ export function placeModal(existing?: Place | null, prefill?: Partial<Place>, op
       };
       const pin = () => {
         render(
-          html`${p.lon != null ? html`Pinned at ${p.lat}, ${p.lon} <button class="btn ghost sm" @click=${() => { p.lon = null; p.lat = null; pin(); }}>clear pin</button>` : 'No map pin. Pick a city from search, or add a place from the map, to drop one.'}`,
+          html`${p.lon != null ? html`Pinned at ${p.lat}, ${p.lon} <button class="btn ghost sm" @click=${() => { p.lon = null; p.lat = null; pin(); }}>clear pin</button>` : 'No map pin. Pick a city from search, paste coordinates, or add a place from the map, to drop one.'}`,
           g('ppin'),
         );
       };
@@ -134,6 +135,36 @@ export function placeModal(existing?: Place | null, prefill?: Partial<Place>, op
         };
       }
       pin();
+      // Coordinates pasted from Google Maps: pin the place there and pick the country and region it is in.
+      const coordHint = g('pcoordhint');
+      g('pcoord').oninput = () => {
+        const txt = g('pcoord').value.trim();
+        coordHint.className = 'hint';
+        if (!txt) {
+          coordHint.textContent = '';
+          return;
+        }
+        const c = parseCoords(txt);
+        if (!c) {
+          coordHint.className = 'hint err';
+          coordHint.textContent = "Can't read that yet. Try 33°31′20″N, 5°06′42″W or 33.5222, -5.1117.";
+          return;
+        }
+        p.lat = c.lat;
+        p.lon = c.lon;
+        const at = locate(c.lon, c.lat);
+        if (at) {
+          g<HTMLSelectElement>('pcountry').value = at.country;
+          p.regionKey = at.regionKey;
+          fillRegions();
+          const region = at.regionKey ? Geo.a1ByK.get(at.regionKey)?.properties.n : '';
+          coordHint.textContent = 'Pinned in ' + [region, cn(at.country)].filter(Boolean).join(', ') + '.';
+        } else {
+          coordHint.className = 'hint err';
+          coordHint.textContent = "Pinned, but that spot isn't on land in the map data. Pick the country yourself.";
+        }
+        pin();
+      };
       g('pcountry').onchange = () => {
         p.regionKey = '';
         fillRegions();

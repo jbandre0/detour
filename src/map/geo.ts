@@ -89,16 +89,70 @@ export function mainPoly(f: GFeature): GFeature {
   return { type: 'Feature', properties: f.properties, geometry: { type: 'Polygon', coordinates: best! } };
 }
 
+/** Is the point inside a d3.geoBounds box? A box that crosses the antimeridian has west > east (Russia, Fiji...). */
+const inBounds = (b: Bounds, lon: number, lat: number) =>
+  lat >= b[0][1] && lat <= b[1][1] && (b[0][0] <= b[1][0] ? lon >= b[0][0] && lon <= b[1][0] : lon >= b[0][0] || lon <= b[1][0]);
+
 /** Region (admin-1) of country `c` that contains the point, if any. */
 export function regionFor(lon: number, lat: number, c: string): GFeature | null {
   const list = Geo.a1ByC.get(c) || [];
   const pt: [number, number] = [lon, lat];
   for (const f of list) {
-    const b = f._geo!;
-    if (lon < b[0][0] || lon > b[1][0] || lat < b[0][1] || lat > b[1][1]) continue;
+    if (!inBounds(f._geo!, lon, lat)) continue;
     if (d3.geoContains(f, pt)) return f;
   }
   return null;
+}
+
+/**
+ * The country (ADM0_A3) and region key a point is in, or null if it is nowhere (open sea).
+ * The borders are simplified, so a spot on a coast or a lagoon can fall just outside a polygon. Then:
+ * probe a ring of points around it (about 2, 4 and 11 km), then the nearest city (within 60 km). A region that
+ * is still unknown comes from the nearest city of the same country within 25 km.
+ */
+export function locate(lon: number, lat: number): { country: string; regionKey: string } | null {
+  const countryAt = (lo: number, la: number): string => {
+    const wrapped = ((((lo + 180) % 360) + 360) % 360) - 180;
+    for (const f of Geo.a0) if (inBounds(f._geo!, wrapped, la) && d3.geoContains(f, [wrapped, la])) return f.properties.c;
+    return '';
+  };
+  const nearest = (maxKm: number, country?: string): City | undefined => {
+    let best = maxKm / 6371; // radians on a unit sphere
+    let found: City | undefined;
+    for (const c of Geo.cities) {
+      if (country && c[1] !== country) continue;
+      const d = d3.geoDistance([lon, lat], [c[3], c[4]]);
+      if (d < best) {
+        best = d;
+        found = c;
+      }
+    }
+    return found;
+  };
+  let at: [number, number] = [lon, lat]; // where we found land
+  let country = countryAt(lon, lat);
+  for (const r of country ? [] : [0.015, 0.04, 0.1]) {
+    for (let k = 0; k < 8 && !country; k++) {
+      const a = (k * Math.PI) / 4;
+      const lo = lon + (r * Math.cos(a)) / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+      const la = lat + r * Math.sin(a);
+      country = countryAt(lo, la);
+      if (country) at = [lo, la];
+    }
+    if (country) break;
+  }
+  let near: City | undefined;
+  if (!country) {
+    near = nearest(60);
+    if (!near) return null;
+    country = near[1];
+  }
+  let f = regionFor(at[0], at[1], country);
+  if (!f) {
+    near = near && near[1] === country ? near : nearest(25, country);
+    if (near) f = regionFor(near[3], near[4], country) || (Geo.a1ByC.get(country) || []).find((x) => x.properties.n === near!![2]) || null;
+  }
+  return { country, regionKey: f ? f.properties.k! : '' };
 }
 
 /** Load countries, regions and cities from public/data. */

@@ -127,6 +127,15 @@ The map tab is a parchment "Chart of the World", ported from the author's Alamas
 - Trips: `placeIds` is the ordered route (drag to reorder in the trip editor). Picking a tier for a
   stop creates a visit with that `tripId`; a visit saved with a `tripId` appends its place to the route.
 
+## Pasting coordinates
+Add/Edit place has a "Paste coordinates" field. `utils/coords.ts` (`parseCoords`, pure, tested) reads Google's formats: degrees-
+minutes-seconds with the real prime marks (`33°31′20″N, 5°06′42″W`), plain quotes, degrees + decimal minutes, and decimals
+(`33.5222, -5.1117`, with or without N/S/E/W). With letters the order is free, without them the first number is the latitude;
+anything contradictory or out of range returns null. `locate(lon, lat)` in `map/geo.ts` gives the country and region key:
+exact polygon first, then a ring of probes (~2/4/11 km) because the borders are simplified and coasts can miss, then the
+nearest city (60 km for a country, 25 km for a region, same country only). It handles boxes that cross the antimeridian
+(Russia, Fiji), also fixed in `regionFor`. `window.wayfarer` exposes `Geo` and `locate` for console testing.
+
 ## Photo albums (links, not photos)
 Wayfarer stores no photos. A visit or a trip can carry one `photoUrl` (Google Photos, Apple Photos or any web link).
 `utils/links.ts` is the only gate: `cleanLink` (trim, add https://, http(s) only, <= 2000 chars) when saving and in

@@ -103,6 +103,8 @@ textarea{min-height:76px;resize:vertical}
 input::placeholder,textarea::placeholder{color:var(--ink-2);opacity:.85;font-style:italic}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--brass-d);outline-offset:-1px}
 .f{margin-bottom:10px}
+.hint{min-height:1.2em;margin-top:4px;font-family:var(--italic);font-style:italic;font-size:14.5px;color:var(--ink-2)}
+.hint.err{color:var(--seal)}
 .f label,.lbl{display:block;font-family:var(--display);font-size:13px;letter-spacing:.1em;color:var(--ink-2);text-transform:uppercase;margin-bottom:3px}
 .lbl{margin:10px 0 2px}
 .rg{display:grid;gap:8px;align-items:center;margin-bottom:6px}

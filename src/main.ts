@@ -2,6 +2,7 @@ import './style.css';
 import './fonts';
 import type { User } from '@supabase/supabase-js';
 import { Geo, initMap, legend, loadGeo, panelRefresh, resize, draw } from './map';
+import { locate } from './map/geo';
 import { changed, derive, onChange, S, setState, setStore, store } from './state/state';
 import { AUTH_STORAGE_KEY, resolveBoot, savedUser } from './state/bootAuth';
 import { SupabaseStore } from './state/supabaseStore';
@@ -100,4 +101,4 @@ function startSignedIn(user: User) {
 registerOffline();
 
 // Handy in the console while developing.
-Object.assign(window, { wayfarer: { S, changed } });
+Object.assign(window, { wayfarer: { S, changed, Geo, locate } });
