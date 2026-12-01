@@ -29,3 +29,11 @@ export function stamp(name: string, states: string[], year: string, been: boolea
     </g>`}
   </svg>`;
 }
+
+/** A visited park on the checklist: its emblem in a round medallion with the red seal ring and the year of the first visit. */
+export function medallion(code: string, name: string, year: string, size = 112): TemplateResult {
+  return html`<span class="pm" style="width:${size}px;height:${size}px" role="img" aria-label=${name + ', visited'}>
+    <img src=${import.meta.env.BASE_URL + 'img/parks/' + code + '.png'} alt="" @error=${(e: Event) => ((e.target as HTMLElement).style.display = 'none')}>
+    ${year ? html`<b>${year}</b>` : ''}
+  </span>`;
+}

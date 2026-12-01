@@ -78,10 +78,20 @@ export function renderAll() {
   renderTab();
 }
 
+/** Where we were before the latest hash change (so a place page can go back to the list it was opened from). */
+let prev: [string, string] | null = null;
+
+/** "← Places" on a place page: back to National parks or the Bucket list if that is where it was opened from, else Places. */
+export function backToPlaces() {
+  if (prev && prev[0] === 'places' && (prev[1] === 'parks' || prev[1] === 'bucket')) history.back();
+  else go('places');
+}
+
 export function initTabs() {
   window.addEventListener('hashchange', () => {
     const r = parse(location.hash);
     if (r && (r[0] !== tab || r[1] !== sub)) {
+      prev = [tab, sub];
       [tab, sub] = r;
       renderAll();
       $('#v-' + tab)?.scrollTo(0, 0);

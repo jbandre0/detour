@@ -447,3 +447,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brass-d);outline
 .pb-jumps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 #zparks[aria-pressed=true]{background:linear-gradient(#6b4f1f,#86642a);color:#fbefc6;box-shadow:inset 0 2px 5px rgba(30,15,0,.65)}
 @media (max-width:720px){#parkbar{top:104px;max-width:calc(100% - 100px)}.pb-count{font-size:12px;padding:4px 10px 3px}.pb-count b{font-size:14px}.pb-jumps .chip{padding:3px 9px;font-size:12px}}
+.pm{position:relative;display:grid;place-items:center;border-radius:50%;border:3px solid var(--seal);
+  background:radial-gradient(circle at 35% 30%,#f8eecb,#e6d3a0);
+  box-shadow:inset 0 0 0 2px rgba(248,238,203,.95),inset 0 0 0 3px rgba(142,45,36,.55),0 2px 6px rgba(60,40,15,.35)}
+.pm img{width:74%;height:74%;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(40,25,5,.4))}
+.pm b{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);padding:0 8px;border-radius:9px;background:var(--seal);color:#fbefc6;
+  font-family:var(--display);font-size:11px;letter-spacing:.08em;font-weight:400;line-height:17px}

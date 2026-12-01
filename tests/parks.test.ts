@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PARK_AXES } from '../src/constants';
 import { PARKS } from '../src/data/parks';
-import { axesFor, findExistingForPark, parkPlace, parkProgress, parkStatuses } from '../src/state/parks';
+import { axesFor, findExistingForPark, isBarePlace, parkPlace, parkProgress, parkStatuses } from '../src/state/parks';
 import { placeToRow, rowToPlace, type PlaceSummaryRow } from '../src/state/rows';
 import { stampLines } from '../src/ui/stamp';
 import type { Axis, Place } from '../src/types';
@@ -96,5 +96,33 @@ describe('stamp lines', () => {
   it('wraps long names into short lines', () => {
     expect(stampLines('Black Canyon of the Gunnison')).toEqual(['Black Canyon', 'of the', 'Gunnison']);
     expect(stampLines('Zion')).toEqual(['Zion']);
+  });
+});
+
+describe('listed vs added', () => {
+  it('a park place you un-wishlisted is neither listed nor been', () => {
+    const wish = place('a', 'Yosemite National Park', { parkCode: 'yose', tier: 'want', wishlist: true });
+    const off = place('a', 'Yosemite National Park', { parkCode: 'yose', tier: '', wishlist: false });
+    const seen = place('a', 'Yosemite National Park', { parkCode: 'yose', tier: 'day' });
+    const f = (p: Place) => parkStatuses([p]).find((s) => s.park.code === 'yose')!;
+    expect(f(wish)).toMatchObject({ listed: true, been: false });
+    expect(f(off)).toMatchObject({ listed: false, been: false });
+    expect(f(seen)).toMatchObject({ listed: false, been: true });
+    expect(parkStatuses([]).every((s) => !s.listed && !s.place)).toBe(true);
+  });
+});
+
+describe('isBarePlace', () => {
+  const none = { visits: 0, exps: 0, trips: 0 };
+  it('is true only when nothing of yours is on the place', () => {
+    expect(isBarePlace(place('a', 'A'), none)).toBe(true);
+    expect(isBarePlace(place('a', 'A', { ratings: { np_hiking: 0 } }), none)).toBe(true); // a zero is not a rating
+    expect(isBarePlace(place('a', 'A', { ratings: { np_hiking: 7 } }), none)).toBe(false);
+    expect(isBarePlace(place('a', 'A', { notes: '  ' }), none)).toBe(true);
+    expect(isBarePlace(place('a', 'A', { notes: 'great' }), none)).toBe(false);
+    expect(isBarePlace(place('a', 'A', { tags: ['x'] }), none)).toBe(false);
+    expect(isBarePlace(place('a', 'A'), { ...none, visits: 1 })).toBe(false);
+    expect(isBarePlace(place('a', 'A'), { ...none, exps: 1 })).toBe(false);
+    expect(isBarePlace(place('a', 'A'), { ...none, trips: 1 })).toBe(false);
   });
 });

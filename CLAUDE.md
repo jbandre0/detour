@@ -168,7 +168,7 @@ place with `Place.parkCode`; you have "been" when that place has a visit. Never 
 (`constants.ts`, ids `np_*`, not editable in Settings) instead of your own axes: `axesFor(p, axes())` is used by the place
 editor and place page, and `radar` takes the axis list. Rating a place that was linked later keeps its old ratings under the
 old axis ids (hidden, but still in `overall`). `views/parks.ts`: the checklist at `#places/parks` (chip "National parks ›"),
-"Add" creates a wishlist place pinned at the park, "See on the map" turns the map mode on. `ui/stamp.ts` draws the passport stamp.
+"Add" creates a wishlist place pinned at the park (or puts back one you un-wishlisted: a park place that is neither been nor `listed` counts as not added), "Remove" deletes the place if it is bare (`isBarePlace`: no ratings, notes, tags, visits, experiences, trips) else only un-wishlists it, "See on the map" turns the map mode on. Visited parks show `medallion` (emblem in a round red-ringed badge with the first-visit year), the rest the drawn stamp (`ui/stamp.ts`). A place page's "← Places" goes back to National parks / Bucket list if that is where it was opened from (`backToPlaces` in `ui/tabs.ts`).
 - **Map mode** (`M.view.parks`, saved in `detour.view`; the tools button `#zparks` toggles it and zooms to the lower 48; `#parkbar`
   has the count and jumps to Lower 48 / Alaska / Hawaii / Samoa / Virgin Is.). `map/territory.ts` (pure, tested): a Voronoi diagram
   of the 63 parks in projected coordinates, so each park owns the land nearest it and all 63 cover the country. Parks west of

@@ -9,7 +9,7 @@ import type { Place, Tier, Visit } from '../types';
 import { closeModal, modal, tapAgain } from '../ui/modal';
 import { radar } from '../ui/radar';
 import { flagBox } from '../ui/flag';
-import { go, goSub } from '../ui/tabs';
+import { backToPlaces, go, goSub } from '../ui/tabs';
 import { toast } from '../ui/toast';
 import { $ } from '../utils/dom';
 import { days, fmtDate, overall, uid } from '../utils/format';
@@ -32,7 +32,7 @@ export function renderPlacePage(id: string) {
   const el = $('#c-places');
   const p = placeById(id);
   if (!p) {
-    render(html`<div class="bar"><button class="btn ghost sm" @click=${() => go('places')}>← Places</button></div><div class="empty">That place no longer exists.</div>`, el);
+    render(html`<div class="bar"><button class="btn ghost sm" @click=${backToPlaces}>← Places</button></div><div class="empty">That place no longer exists.</div>`, el);
     return;
   }
   const visits = visitsOf(p.id).sort(byDateDesc);
@@ -59,7 +59,7 @@ export function renderPlacePage(id: string) {
   ].filter(Boolean);
 
   render(
-    html`<div class="bar"><button class="btn ghost sm" @click=${() => go('places')}>← Places</button><span class="sp" style="flex:1"></span><button class="btn ghost sm" @click=${() => placeModal(p)}>Edit details</button></div>
+    html`<div class="bar"><button class="btn ghost sm" @click=${backToPlaces}>← Places</button><span class="sp" style="flex:1"></span><button class="btn ghost sm" @click=${() => placeModal(p)}>Edit details</button></div>
       <div class="phead">
         ${flagBox(p.country, 'lg')}<div class="grow"><h2>${p.name}</h2><div class="s">${where}${totals.length ? ' · ' + totals.join(' · ') : ''}</div></div>
         ${p.tier ? html`<span class="pill ${p.tier === 'want' ? 'want' : 't-' + p.tier}">${TLABEL[p.tier]}</span>` : html`<span class="pill none">No status</span>`}

@@ -17,6 +17,8 @@ export interface ParkStatus {
   place: Place | null;
   /** It has at least one visit. */
   been: boolean;
+  /** On your wishlist with no visits yet. A place that exists but is neither been nor listed counts as not added. */
+  listed: boolean;
   /** Year of the first dated visit ('' if none). */
   firstYear: string;
 }
@@ -32,7 +34,7 @@ export function parkStatuses(places: Place[]): ParkStatus[] {
   }
   return PARKS.map((park) => {
     const place = by.get(park.code) ?? null;
-    return { park, place, been: !!place && BEEN.has(place.tier), firstYear: place?.firstVisit ? place.firstVisit.slice(0, 4) : '' };
+    return { park, place, been: !!place && BEEN.has(place.tier), listed: place?.tier === 'want', firstYear: place?.firstVisit ? place.firstVisit.slice(0, 4) : '' };
   });
 }
 
@@ -63,3 +65,10 @@ export function parkPlace(park: Park, id: string, where: { country: string; regi
     elo: 1500, matches: 0, parkCode: park.code,
   };
 }
+
+/**
+ * A park place with nothing of yours on it (no ratings, notes, tags, visits, experiences or trips): taking it off the
+ * list can delete it. Anything else is kept and only un-wishlisted.
+ */
+export const isBarePlace = (p: Place, linked: { visits: number; exps: number; trips: number }): boolean =>
+  !linked.visits && !linked.exps && !linked.trips && !Object.values(p.ratings || {}).some((v) => v > 0) && !(p.notes || '').trim() && !(p.tags || []).length;

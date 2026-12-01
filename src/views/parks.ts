@@ -2,10 +2,10 @@ import { html, nothing, render } from 'lit-html';
 import { Geo, locate } from '../map/geo';
 import { parkHooks } from '../map/parkLayer';
 import { setParks } from '../map/viewbar';
-import { findExistingForPark, parkPlace, parkProgress, parkStatuses } from '../state/parks';
-import { S, upsert } from '../state/state';
+import { findExistingForPark, isBarePlace, parkPlace, parkProgress, parkStatuses, type ParkStatus } from '../state/parks';
+import { removeItem, S, upsert } from '../state/state';
 import type { Park } from '../data/parks';
-import { stamp } from '../ui/stamp';
+import { medallion, stamp } from '../ui/stamp';
 import { go, goSub } from '../ui/tabs';
 import { toast } from '../ui/toast';
 import { $ } from '../utils/dom';
@@ -27,6 +27,13 @@ let filter: Filter = 'all';
  * is linked instead, so there is never a twin. Returns the place id.
  */
 function addPark(park: Park): string {
+  // A place for this park that is no longer on your list (you un-ticked the wishlist): put it back, no twin.
+  const had = parkStatuses(S.places).find((x) => x.park.code === park.code)?.place;
+  if (had) {
+    upsert('places', { ...had, wishlist: true });
+    toast('Added ' + had.name);
+    return had.id;
+  }
   const mine = findExistingForPark(S.places, park);
   if (mine) {
     upsert('places', { ...mine, parkCode: park.code });
@@ -39,6 +46,23 @@ function addPark(park: Park): string {
   upsert('places', p);
   toast('Added ' + p.name);
   return p.id;
+}
+
+/** Take a park off your list: deleted if nothing of yours is on it, otherwise just un-wishlisted (visits, ratings and notes stay). */
+function unlist(s: ParkStatus) {
+  const p = s.place!;
+  const linked = {
+    visits: S.visits.filter((v) => v.placeId === p.id).length,
+    exps: S.exps.filter((x) => x.placeId === p.id).length,
+    trips: S.trips.filter((t) => (t.placeIds || []).includes(p.id)).length,
+  };
+  if (isBarePlace(p, linked)) {
+    removeItem('places', p.id);
+    toast('Removed ' + s.park.name);
+  } else {
+    upsert('places', { ...p, wishlist: false });
+    toast('Taken off your list');
+  }
 }
 
 /** The National Parks checklist, at #places/parks. */
@@ -57,11 +81,13 @@ export function renderParks() {
         ? html`<div class="np-grid">${shown.map(
             (s) => html`<div class="np-card ${s.been ? 'been' : ''}">
               ${s.place
-                ? html`<button class="np-open" @click=${() => openPlace(s.place!.id)} aria-label=${'Open ' + s.park.name}>${stamp(s.park.name, s.park.states, s.firstYear, s.been)}</button>`
+                ? html`<button class="np-open" @click=${() => openPlace(s.place!.id)} aria-label=${'Open ' + s.park.name}>${s.been ? medallion(s.park.code, s.park.name, s.firstYear) : stamp(s.park.name, s.park.states, '', false)}</button>`
                 : stamp(s.park.name, s.park.states, '', false)}
               <div class="np-name">${s.park.name}</div>
-              <div class="np-sub">${s.been ? (s.firstYear ? 'First visit ' + s.firstYear : 'Visited') : s.place ? 'On your list' : 'Est. ' + s.park.est}</div>
-              ${s.place ? nothing : html`<button class="btn ghost sm" @click=${() => { openPlace(addPark(s.park)); }}>Add</button>`}
+              <div class="np-sub">${s.been ? (s.firstYear ? 'First visit ' + s.firstYear : 'Visited') : s.listed ? 'On your list' : 'Est. ' + s.park.est}</div>
+              ${s.been ? nothing : s.listed
+                ? html`<button class="btn ghost sm" @click=${() => unlist(s)}>Remove</button>`
+                : html`<button class="btn ghost sm" @click=${() => { openPlace(addPark(s.park)); }}>Add</button>`}
             </div>`,
           )}</div>`
         : html`<div class="empty">${filter === 'been' ? 'No parks visited yet. Add one, then add a visit on its page.' : 'You have been to all of them. Wow.'}</div>`}`,
