@@ -6,7 +6,7 @@ import * as d3 from 'd3';
 import { RANK } from '../constants';
 import { D } from '../state/state';
 import { $ } from '../utils/dom';
-import { degLabel, fitChart, LABEL_AT, LAT_N, LAT_S, mercY, principalAxis, TINTS } from './chart';
+import { degLabel, fitChart, LABEL_AT, LAT_N, LAT_S, maxZoom, mercY, principalAxis, TINTS } from './chart';
 import { buildPaper, INK, paper } from './decor';
 import { Geo, type GFeature } from './geo';
 import { M } from './mapState';
@@ -150,7 +150,7 @@ export function resize() {
     const height = c._bm[1][1] - c._bm[0][1];
     c._lab = { x, y, angle: ax.angle, major: Math.min(ax.major, c._bm[1][0] - c._bm[0][0] + height), width: c._bm[1][0] - c._bm[0][0], aspect: height > 0 ? ax.aspect : 1, height } as GFeature['_lab'];
   }
-  M.zoom!.extent([[0, 0], [W, H]]).translateExtent([[f.neat.x0 - 60, f.neat.y0 - 60], [f.neat.x1 + 60, f.neat.y1 + 60]]);
+  M.zoom!.scaleExtent([1, maxZoom(f.scale)]).extent([[0, 0], [W, H]]).translateExtent([[f.neat.x0 - 60, f.neat.y0 - 60], [f.neat.x1 + 60, f.neat.y1 + 60]]);
   buildPaper(W, H, M.dpr);
   hooks.afterResize();
   if (!M.moved) frameStart();

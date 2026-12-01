@@ -1,5 +1,6 @@
 import * as d3 from 'd3';
 import { Geo, loadGeo } from './geo';
+import { maxZoom } from './chart';
 import { click, move } from './hit';
 import { M } from './mapState';
 import { legend, initSearch, panelRefresh } from './panel';
@@ -16,7 +17,7 @@ export function initMap() {
   const box = $('#mapbox');
   M.ctx = $<HTMLCanvasElement>('#map').getContext('2d');
   M.fctx = $<HTMLCanvasElement>('#fx').getContext('2d');
-  M.zoom = d3.zoom<HTMLCanvasElement, unknown>().scaleExtent([1, 40]).on('zoom', (e) => {
+  M.zoom = d3.zoom<HTMLCanvasElement, unknown>().scaleExtent([1, 800]).on('zoom', (e) => {
     M.t = e.transform;
     if (e.sourceEvent) M.moved = true;
     gesture();

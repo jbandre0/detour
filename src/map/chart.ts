@@ -4,6 +4,21 @@
 export const LAT_N = 84;
 export const LAT_S = -72;
 
+/**
+ * Deepest zoom. The static chart draws zoom-1 outlines under a scale of up to this, so coordinates reach ~10^6 device
+ * px; fills were checked clean in Chrome at 800 (Liechtenstein's 11 communes fill the screen). The border data is
+ * quantized to ~0.5 km, so going far beyond this only shows its steps. If a browser ever misdraws at depth, lower
+ * this first. Used by the zoom behaviour and by zoomTo.
+ */
+export const MAX_ZOOM = 800;
+
+/**
+ * The same on-screen detail on every screen: the chart is narrower on a phone, so it can zoom deeper. MAX_ZOOM is for the
+ * reference width (`pk` = projection scale in px per radian at zoom 1, ~138 for a 950 px wide chart); the cap is raised in
+ * proportion for smaller charts (device px stay about as large as the tested desktop case) and never goes past 2000.
+ */
+export const maxZoom = (pk: number) => Math.min(2000, Math.max(MAX_ZOOM, Math.round((MAX_ZOOM * 138) / Math.max(pk, 1))));
+
 /** Mercator y (radians-scale, north positive) for a latitude in degrees. */
 export const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 

@@ -85,7 +85,7 @@ The map tab is a parchment "Chart of the World", ported from the author's Alamas
   reference these keys, so never change the scheme without a migration. Keep Natural Earth admin-1
   (not Alamasim's finer split regions).
 - Projection: Mercator, 84°N to 72°S (a strip of Antarctica stays clickable), `chart.ts fitChart`.
-  Zoom 1x to 40x (bigger scales make canvas fills unreliable).
+  Zoom 1x to `maxZoom(pk)` (`chart.ts`; was 40): 800 on a desktop-width chart, deeper on narrower ones (phones up to 2000) so the on-screen detail is the same, applied in `resize()` and `zoomTo`. Chrome draws it cleanly (Liechtenstein's 11 communes fill the screen), but Safari/iPhone at depth is untested; if a browser misdraws fills deep in, lower `MAX_ZOOM` (the real fix would be building viewport-clipped paths per draw). Borders are quantized to ~0.5 km, so going far past 800 only shows the steps.
 - Two canvases: `#map` is the static chart (`render.ts`), drawn once per view and only
   CSS-transformed during a gesture, redrawn ~140 ms after it settles. `#fx` (`fx.ts`) animates at
   ~30 fps while the map tab is visible: ships, serpents, roses, waving flags, hover, selection,

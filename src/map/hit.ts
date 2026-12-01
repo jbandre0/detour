@@ -3,6 +3,7 @@ import { html, render } from 'lit-html';
 import { TIERS } from '../constants';
 import { D } from '../state/state';
 import { cn, Geo, type GFeature } from './geo';
+import { maxZoom } from './chart';
 import { M, clearSel } from './mapState';
 import { $ } from '../utils/dom';
 import { draw, sched } from './render';
@@ -103,7 +104,7 @@ export function zoomTo(f: GFeature) {
   const b = f._bm || f._b;
   if (!b) return;
   const [x0, y0] = b[0], [x1, y1] = b[1];
-  const k = Math.max(1, Math.min(40, 0.8 / Math.max((x1 - x0) / M.W, (y1 - y0) / M.H)));
+  const k = Math.max(1, Math.min(maxZoom(M.pk), 0.8 / Math.max((x1 - x0) / M.W, (y1 - y0) / M.H)));
   const tr = d3.zoomIdentity.translate(M.W / 2 - (k * (x0 + x1)) / 2, M.H / 2 - (k * (y0 + y1)) / 2).scale(k);
   d3.select($('#mapbox') as unknown as HTMLCanvasElement).transition().duration(900).call(M.zoom!.transform, tr);
 }
