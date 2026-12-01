@@ -1,22 +1,19 @@
-import { html, nothing, render, type TemplateResult } from 'lit-html';
+import { html, nothing, render } from 'lit-html';
 import { cn, Geo } from '../map/geo';
 import { axes, D, S } from '../state/state';
 import { $ } from '../utils/dom';
 import { days, overall, yearOf } from '../utils/format';
 import { livedText } from '../state/summary';
+import { hbars, sec, type Row } from '../ui/bars';
+import { goSub, route } from '../ui/tabs';
+import { renderReview } from './review';
 
 let sy = 'all';
 
-type Row = [string, number, (string | number)?];
-const hbars = (rows: Row[], max?: number) => {
-  const m = max || Math.max(...rows.map((r) => r[1]), 1);
-  return rows.map(
-    (r) => html`<div class="hb"><span>${r[0]}</span><i style="width:${Math.max(0, (100 * r[1]) / m)}%"></i><em class="mono">${r[2] != null ? r[2] : r[1]}</em></div>`,
-  );
-};
-const sec = (title: string, body: TemplateResult[]) => html`<div class="sec"><h3>${title}</h3>${body}</div>`;
 
 export function renderStats() {
+  const rt = route();
+  if (rt.tab === 'stats' && /^\d{4}$/.test(rt.sub)) return renderReview(rt.sub);
   const years = Array.from(
     new Set([...S.visits.flatMap((v) => [yearOf(v.start), yearOf(v.end)]), ...S.exps.map((x) => yearOf(x.date)), ...S.trips.map((t) => yearOf(t.start))].filter(Boolean)),
   ).sort().reverse();
@@ -78,7 +75,7 @@ export function renderStats() {
   const cr2 = counts(P.map((p) => p.country)).slice(0, 8).map((r): Row => [cn(r[0]), r[1]]);
 
   render(
-    html`<div class="bar"><h2>Stats</h2><select id="sy" style="width:130px" @change=${(e: Event) => {
+    html`<div class="bar"><h2>Stats</h2>${years.length ? html`<button class="btn ghost sm" @click=${() => goSub('stats', sy !== 'all' ? sy : years[0])}>Year in review</button>` : nothing}<select id="sy" style="width:130px" @change=${(e: Event) => {
       sy = (e.target as HTMLSelectElement).value;
       renderStats();
     }}><option value="all">All time</option>${years.map((y) => html`<option>${y}</option>`)}</select></div><div class="grid"><div class="kpi"><b>${nC}</b><span>countries of ${Geo.sov} (all time)</span></div><div class="kpi"><b>${nR}</b><span>states / provinces (all time)</span></div><div class="kpi"><b>${P.length}</b><span>places visited${sy === 'all' ? '' : ' in ' + sy}</span></div><div class="kpi"><b>${V.length}</b><span>visits${sy === 'all' ? '' : ' in ' + sy}</span></div>${

@@ -165,6 +165,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brass-d);outline
 .flagbox{flex:none;display:block;padding:2px;background:var(--paper-3);border:1px solid var(--ink);box-shadow:1px 2px 4px rgba(50,30,10,.35);line-height:0}
 .flagbox img{display:block;object-fit:cover}
 .flagbox.sm img{width:40px;height:27px}
+.flagbox.md img{width:60px;height:40px}
 .flagbox.lg{padding:3px}.flagbox.lg img{width:86px;height:57px}
 .side{flex:none;display:flex;align-items:center;gap:10px}
 .card .s.route{margin-top:1px}
@@ -189,6 +190,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brass-d);outline
   .hb{grid-template-columns:84px 1fr 30px}
   .bar input[type=search]{max-width:none}
 }
+
+/* ---- Year in review ---- */
+.rv-head{text-align:center;margin:6px 0 18px}
+.rv-year{font-family:var(--display);font-size:78px;line-height:1;letter-spacing:.04em}
+.rv-sub{font-family:var(--italic);font-style:italic;font-size:19px;color:var(--ink-2)}
+.rv-note{text-align:center;font-family:var(--italic);font-style:italic;font-size:17px;color:var(--ink-2);margin:-8px 0 16px}
+.flagrow{display:flex;flex-wrap:wrap;gap:14px 16px}
+.fl{display:flex;flex-direction:column;align-items:center;gap:4px;width:88px;text-align:center;font-family:var(--display);font-size:12.5px;letter-spacing:.05em;line-height:1.15}
+.fl .newtag{font-family:var(--italic);font-style:italic;font-size:13px;letter-spacing:0;color:var(--seal)}
+@media (max-width:720px){.rv-year{font-size:56px}.fl{width:78px}}
 
 /* ---- Tier pills ---- */
 .pill{display:inline-block;font-family:var(--display);font-size:12px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:2px 10px 1px;border:1px solid rgba(40,25,5,.55);background:var(--r2);color:var(--ink)}

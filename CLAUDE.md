@@ -131,6 +131,14 @@ The map tab is a parchment "Chart of the World", ported from the author's Alamas
 - Trips: `placeIds` is the ordered route (drag to reorder in the trip editor). Picking a tier for a
   stop creates a visit with that `tripId`; a visit saved with a `tripId` appends its place to the route.
 
+## Year in review
+Stats has a "Year in review" button -> `#stats/<year>` (`views/review.ts`, calculations in pure `state/review.ts`, tested).
+Same rules as Stats where they overlap (a visit belongs to a year if it starts or ends in it; a trip if it starts in it),
+with two deliberate differences: nights are shared out across New Year by the days in each year (`nightsIn`), and "new"
+countries/regions are those never visited, by a dated visit, in an earlier year. Distance is straight lines between the
+stops of that year's trips ("about", only for places with coordinates). Share uses the share sheet, then the clipboard,
+then a box with the text selected. `ui/bars.ts` holds the shared `hbars`/`sec`. Cost lines are meant to join it when Costs lands.
+
 ## Pasting coordinates
 Add/Edit place has a "Paste coordinates" field. `utils/coords.ts` (`parseCoords`, pure, tested) reads Google's formats: degrees-
 minutes-seconds with the real prime marks (`33°31′20″N, 5°06′42″W`), plain quotes, degrees + decimal minutes, and decimals
