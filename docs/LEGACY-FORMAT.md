@@ -29,6 +29,9 @@ they make one visit per place from the v1 fields (id `place:<place id>`).
 ## Visit (v2)
 `{id, type:"visit", placeId, tripId ("" = none), tier (layover|day|stay|live), start, end, nights, monthsLived, notes}`
 `monthsLived` = total months lived (decimals allowed), used when tier is `live`; `nights` otherwise.
+Optional `photoUrl` (string): a link to a photo album (Google Photos, Apple Photos, ...). Only the link is stored.
+It is also an optional field on trips. Backups made before it existed simply lack it (read as ""). Stored in
+`detour_visits.photo_url` / `detour_trips.photo_url` (`0007_photo_links.sql`).
 
 ## Place
 | field | type | notes |

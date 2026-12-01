@@ -230,6 +230,17 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brass-d);outline
 .vrow .grow{flex:1;min-width:0}
 .vrow .s{color:var(--ink-2);font-family:var(--italic);font-style:italic;font-size:14.5px}
 .vrow>.s:last-child{font-size:13px}
+.album{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px dotted rgba(91,70,48,.45);color:inherit;text-decoration:none}
+.sec h3+.album{border-top:0}
+.album svg{flex:none;width:22px;height:22px;color:var(--brass-d)}
+.album .grow{flex:1;min-width:0}
+.album .at{display:block}
+.album .svc{display:block;color:var(--ink-2);font-family:var(--italic);font-style:italic;font-size:14.5px}
+.album .go{flex:none;color:var(--brass-d);font-family:var(--display);font-size:13px;letter-spacing:.06em}
+.album:hover .at,.album:hover .go{color:var(--seal)}
+.albumlink{display:inline-flex;gap:6px;align-items:center;margin-top:5px;color:var(--brass-d);font-family:var(--display);font-size:13px;letter-spacing:.06em;text-decoration:none}
+.albumlink svg{width:16px;height:16px}
+.albumlink:hover{color:var(--seal)}
 .wl{display:flex;gap:8px;align-items:center;font-size:16px;cursor:pointer}
 .radar-wrap{display:flex;justify-content:center}
 .notes{white-space:pre-wrap}

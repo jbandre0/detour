@@ -73,6 +73,8 @@ export interface Visit extends Doc {
   /** Total months lived, used when tier == live. Decimals allowed (4.5). Shown as years + months. */
   monthsLived: string | number;
   notes: string;
+  /** Link to a photo album (Google Photos, Apple Photos, ...). Only the link is stored. Optional: older data has none. */
+  photoUrl?: string;
 }
 
 export interface Trip extends Doc {
@@ -88,6 +90,8 @@ export interface Trip extends Doc {
   words: string;
   /** The trip journal. */
   notes: string;
+  /** Link to a photo album (Google Photos, Apple Photos, ...). Only the link is stored. Optional: older data has none. */
+  photoUrl?: string;
 }
 
 export interface Marks extends Doc {

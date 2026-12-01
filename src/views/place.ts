@@ -15,6 +15,8 @@ import { days, fmtDate, overall, uid } from '../utils/format';
 import { expModal } from './log';
 import { placeModal } from './places';
 import { tripModal } from './trips';
+import { cleanLink, LINK_ERROR, linkLabel, safeHref } from '../utils/links';
+import { ICONS } from '../ui/icons';
 
 /** Open a place's page (Places tab, #places/<id>). */
 export const openPlace = (id: string) => goSub('places', id);
@@ -34,6 +36,18 @@ export function renderPlacePage(id: string) {
   const visits = visitsOf(p.id).sort(byDateDesc);
   const exps = S.exps.filter((x) => x.placeId === p.id).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const trips = S.trips.filter((t) => (t.placeIds || []).includes(p.id) || visits.some((v) => v.tripId === t.id)).sort((a, b) => (b.start || '').localeCompare(a.start || ''));
+  // Every photo album linked to this place, from its visits and its trips (one entry per link).
+  const albums: { href: string; title: string; service: string }[] = [];
+  const seenAlbum = new Set<string>();
+  const addAlbum = (url: string | undefined, title: string) => {
+    const href = safeHref(url);
+    if (!href || seenAlbum.has(href)) return;
+    seenAlbum.add(href);
+    albums.push({ href, title, service: linkLabel(href) });
+  };
+  const visitTitle = (v: Visit) => S.trips.find((t) => t.id === v.tripId)?.name || (v.start || v.end ? dateRange(v.start, v.end) : 'A visit');
+  visits.forEach((v) => addAlbum(v.photoUrl, visitTitle(v)));
+  trips.forEach((t) => addAlbum(t.photoUrl, t.name));
   const o = overall(p.ratings);
   const where = [p.regionName, cn(p.country)].filter(Boolean).join(', ');
   const totals = [
@@ -69,6 +83,11 @@ export function renderPlacePage(id: string) {
                 upsert('places', p);
               }}> On my wishlist (want to go)</label>`
       }</div>
+      ${albums.length
+        ? html`<div class="sec"><h3>Photo albums</h3>${albums.map(
+            (a) => html`<a class="album" href=${a.href} target="_blank" rel="noopener noreferrer">${ICONS.photos}<span class="grow"><span class="at">${a.title}</span><span class="svc">${a.service}</span></span><span class="go">Open ↗</span></a>`,
+          )}</div>`
+        : nothing}
       ${o || Object.keys(p.ratings || {}).length
         ? html`<div class="sec"><h3>Ratings${o ? html` · <span class="mono">${o.toFixed(1)}</span>` : nothing}</h3><div class="radar-wrap">${radar(p.ratings, 260)}</div>${axes()
             .filter((a) => p.ratings[a.id] > 0)
@@ -188,6 +207,7 @@ export function visitModal(placeId: string, existing?: Visit | null, prefill?: P
       <div class="f"><label>Trip (optional)</label><select id="vtrip"><option value="">None</option>${trips.map(
         (t) => html`<option value=${t.id} ?selected=${t.id === v.tripId}>${t.name}${t.start ? ' (' + t.start.slice(0, 4) + ')' : ''}</option>`,
       )}</select></div>
+      <div class="f"><label>Photo album link (optional)</label><input type="text" id="vphoto" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" .value=${v.photoUrl ?? ''} placeholder="Paste a Google Photos or Apple Photos link"></div>
       <div class="f"><label>Notes</label><textarea id="vnotes" .value=${v.notes ?? ''}></textarea></div>
       <div class="acts">${isNew ? nothing : html`<button class="btn danger" id="vdel">Delete</button>`}<span class="sp"></span><button class="btn ghost" id="vcancel">Cancel</button><button class="btn accent" id="vsave">Save</button></div>`,
     (box) => {
@@ -216,6 +236,12 @@ export function visitModal(placeId: string, existing?: Visit | null, prefill?: P
           toast(err);
           return;
         }
+        const link = cleanLink(g('vphoto').value);
+        if (link === null) {
+          toast(LINK_ERROR);
+          return;
+        }
+        v.photoUrl = link;
         v.tripId = g<HTMLSelectElement>('vtrip').value;
         v.notes = g<HTMLTextAreaElement>('vnotes').value;
         saveVisit(v);

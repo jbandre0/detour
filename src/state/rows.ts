@@ -4,6 +4,7 @@
 
 import { DEFAULT_AXES } from '../constants';
 import type { Axis, Experience, Marks, Place, Settings, Status, Tier, Trip, Visit } from '../types';
+import { cleanLink } from '../utils/links';
 import { splitMonths } from './summary';
 
 export const TABLE = {
@@ -118,6 +119,8 @@ export interface VisitRow {
   nights: number | null;
   months_lived: number | null;
   notes: string | null;
+  /** Photo album link (0007_photo_links.sql). */
+  photo_url: string | null;
   updated_at: string;
 }
 
@@ -135,6 +138,8 @@ export interface TripRow {
   languages: string[];
   words: string | null;
   journal: string | null;
+  /** Photo album link (0007_photo_links.sql). */
+  photo_url: string | null;
   updated_at: string;
 }
 
@@ -214,6 +219,7 @@ export function visitToRow(v: Visit, userId: string, legacyId: string | null = n
     nights: live ? null : int(v.nights),
     months_lived: live ? num(v.monthsLived) : null,
     notes: str(v.notes),
+    photo_url: cleanLink(v.photoUrl) || null,
     updated_at: iso(v._t),
   };
 }
@@ -234,6 +240,7 @@ export function tripToRow(t: Trip, userId: string, legacyId: string | null = nul
     languages: strArr(t.languages),
     words: str(t.words),
     journal: str(t.notes),
+    photo_url: cleanLink(t.photoUrl) || null,
     updated_at: iso(t._t),
   };
 }
@@ -323,6 +330,7 @@ export function rowToVisit(r: VisitRow): Visit {
     nights: n0(r.nights),
     monthsLived: r.months_lived == null ? '' : Number(r.months_lived),
     notes: s0(r.notes),
+    photoUrl: s0(r.photo_url),
     _t: ms(r.updated_at),
   };
 }
@@ -341,6 +349,7 @@ export function rowToTrip(r: TripRow): Trip {
     languages: [...(r.languages || [])],
     words: s0(r.words),
     notes: s0(r.journal),
+    photoUrl: s0(r.photo_url),
     _t: ms(r.updated_at),
   };
 }

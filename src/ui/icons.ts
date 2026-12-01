@@ -13,5 +13,6 @@ export const ICONS: Record<string, TemplateResult> = {
   rank: ico(svg`<path d="M3 20h18"/><rect x="4" y="12" width="5" height="8"/><rect x="9.5" y="6" width="5" height="14"/><rect x="15" y="14" width="5" height="6"/>`),
   stats: ico(svg`<path d="M4 4v16h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>`),
   config: ico(svg`<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>`),
+  photos: ico(svg`<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>`),
   search: ico(svg`<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>`),
 };

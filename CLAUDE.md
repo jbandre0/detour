@@ -49,6 +49,7 @@ npm run preview
 | `supabase/migrations/0001_init.sql` | Phase 2 schema: `detour_*` tables in a Supabase project SHARED with Daftar. Owner-only RLS |
 | `supabase/migrations/0002_visits.sql`, `0003_drop_place_visit_columns.sql` | Phase 3a: visits table + `detour_place_summary` view; then drop the old place columns (0003: ALREADY RUN on the live database, confirmed 2026-11-30: do not suggest it again) |
 | `supabase/migrations/0005_keep_data_on_user_delete.sql`, `0006_trash.sql` | No cascade from `auth.users`; deleted/truncated rows are copied to `detour_trash` with who did it |
+| `supabase/migrations/0007_photo_links.sql` | `photo_url` on visits and trips (album link). Run it BEFORE the app version that writes it goes live, or visit/trip saves are refused and stay queued |
 | `supabase/migrations/0004_grants.sql` | Explicit grants to `authenticated`: this shared project does not grant new tables automatically (caused "permission denied for table detour_trips") |
 | `supabase/later/sharing.sql` | Optional brother-to-brother map sharing (Phase 5) |
 | `docs/PLAN.md` | Phases, scope, model recommendations |
@@ -125,6 +126,15 @@ The map tab is a parchment "Chart of the World", ported from the author's Alamas
 
 - Trips: `placeIds` is the ordered route (drag to reorder in the trip editor). Picking a tier for a
   stop creates a visit with that `tripId`; a visit saved with a `tripId` appends its place to the route.
+
+## Photo albums (links, not photos)
+Wayfarer stores no photos. A visit or a trip can carry one `photoUrl` (Google Photos, Apple Photos or any web link).
+`utils/links.ts` is the only gate: `cleanLink` (trim, add https://, http(s) only, <= 2000 chars) when saving and in
+`rows.ts`, `safeHref` when rendering (never put a stored URL in an href without it), `linkLabel` names the service.
+Shown as a "Photo albums" section on the place page (visits + trips of that place, one entry per link) and an album
+link on trip cards. Links open in a new tab (`noopener noreferrer`) and need a connection. Not on places themselves:
+the place list is read through the `detour_place_summary` view, which names its columns, so a place-level link would
+mean recreating that view.
 
 ## Offline
 The app opens with no connection. `scripts/swPlugin.mjs` writes `dist/sw.js` after every build (version = hash of all built

@@ -88,7 +88,7 @@ Install: iPhone: Safari > Share > Add to Home Screen. Android: Chrome > menu > I
 ## Phase 5 menu (pick in any order)
 - **Brothers' map compare**: apply `supabase/later/0002_sharing.sql`, overlay or side-by-side maps,
   "who has been where" leaderboard.
-- **Photos**: Supabase Storage bucket per user, photos on places, visits and experiences.
+- **Photos** (DONE as links, not storage): one album link (Google/Apple Photos) per visit and per trip, shown on the place page and trip cards. See CLAUDE.md "Photo albums".
 - **Year in review**: Wrapped-style page per year (countries, nights away, top places, languages).
 - **Disc golf mode**: courses as places with a course type, rounds as experiences with scores.
 - **Bucket list planner**: wishlist places with priority and target year, tied to language goals.

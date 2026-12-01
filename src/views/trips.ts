@@ -10,6 +10,8 @@ import { closeModal, modal, tapAgain } from '../ui/modal';
 import { toast } from '../ui/toast';
 import { $ } from '../utils/dom';
 import { days, fmtDate, splitTags, uid } from '../utils/format';
+import { ICONS } from '../ui/icons';
+import { cleanLink, LINK_ERROR, linkLabel, safeHref } from '../utils/links';
 
 export function renderTrips() {
   const list = S.trips.slice().sort((a, b) => (b.start || '').localeCompare(a.start || ''));
@@ -20,8 +22,11 @@ export function renderTrips() {
       const d = days(t.start, t.end);
       const names = (t.placeIds || []).map((id) => placeById(id)?.name).filter(Boolean) as string[];
       const when = fmtDate(t.start) + (t.end ? ' to ' + fmtDate(t.end) : '') + (d ? ' · ' + d + ' day' + (d > 1 ? 's' : '') : '');
+      const album = safeHref(t.photoUrl);
       const route = names.length ? names.slice(0, 4).join(' → ') + (names.length > 4 ? ' +' + (names.length - 4) : '') : '';
-      return html`<div class="card" @click=${() => tripModal(S.trips.find((x) => x.id === t.id))}><div class="grow"><div class="t">${t.name}</div><div class="s">${when}</div>${route ? html`<div class="s route">${route}</div>` : nothing}</div>${
+      return html`<div class="card" @click=${() => tripModal(S.trips.find((x) => x.id === t.id))}><div class="grow"><div class="t">${t.name}</div><div class="s">${when}</div>${route ? html`<div class="s route">${route}</div>` : nothing}${
+        album ? html`<a class="albumlink" href=${album} target="_blank" rel="noopener noreferrer" @click=${(e: Event) => e.stopPropagation()}>${ICONS.photos}${linkLabel(album)}</a>` : nothing
+      }</div>${
         t.cost ? html`<div class="s mono">${(t.currency || '') + ' ' + Number(t.cost).toLocaleString()}</div>` : nothing
       }</div>`;
     })}`,
@@ -38,7 +43,7 @@ export function tripModal(existing?: Trip | null) {
   );
   const ps = S.places.slice().sort((a, b) => a.name.localeCompare(b.name));
   modal(
-    html`<h2>${isNew ? 'New trip' : 'Edit trip'}</h2><div class="f"><label>Name</label><input type="text" id="tn" .value=${t.name} placeholder="Morocco, summer 2027"></div><div class="two"><div class="f"><label>Start</label><input type="date" id="ts" .value=${t.start}></div><div class="f"><label>End</label><input type="date" id="te" .value=${t.end}></div></div><div class="f"><label>Route</label><div class="s" style="color:var(--muted);font-size:13px;margin-bottom:6px">Drag ⠿ (or use ▲▼) to put the stops in order. Pick how long you were at each stop to log it as a visit.</div><div id="itin"></div><div class="addstop"><input type="search" id="tadd" placeholder="Add a place to this trip…" autocomplete="off"><div class="sl" id="tadds" style="display:none"></div></div></div><div class="two"><div class="f"><label>Total cost</label><input type="number" id="tc" min="0" step="any" .value=${String(t.cost ?? '')}></div><div class="f"><label>Currency</label><input type="text" id="tcur" .value=${t.currency ?? ''}></div></div><div class="f"><label>Transport</label><input type="text" id="tt" .value=${t.transport ?? ''} placeholder="Flights, trains, rental car…"></div><div class="f"><label>Languages used (comma separated)</label><input type="text" id="tl" .value=${(t.languages || []).join(', ')}></div><div class="f"><label>Words and phrases picked up</label><textarea id="tw" .value=${t.words ?? ''}></textarea></div><div class="f"><label>Journal</label><textarea id="tj" style="min-height:120px" .value=${t.notes ?? ''}></textarea></div><div id="tx"></div><div class="acts">${
+    html`<h2>${isNew ? 'New trip' : 'Edit trip'}</h2><div class="f"><label>Name</label><input type="text" id="tn" .value=${t.name} placeholder="Morocco, summer 2027"></div><div class="two"><div class="f"><label>Start</label><input type="date" id="ts" .value=${t.start}></div><div class="f"><label>End</label><input type="date" id="te" .value=${t.end}></div></div><div class="f"><label>Route</label><div class="s" style="color:var(--muted);font-size:13px;margin-bottom:6px">Drag ⠿ (or use ▲▼) to put the stops in order. Pick how long you were at each stop to log it as a visit.</div><div id="itin"></div><div class="addstop"><input type="search" id="tadd" placeholder="Add a place to this trip…" autocomplete="off"><div class="sl" id="tadds" style="display:none"></div></div></div><div class="f"><label>Photo album link (optional)</label><input type="text" id="tphoto" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" .value=${t.photoUrl ?? ''} placeholder="Paste a Google Photos or Apple Photos link"></div><div class="two"><div class="f"><label>Total cost</label><input type="number" id="tc" min="0" step="any" .value=${String(t.cost ?? '')}></div><div class="f"><label>Currency</label><input type="text" id="tcur" .value=${t.currency ?? ''}></div></div><div class="f"><label>Transport</label><input type="text" id="tt" .value=${t.transport ?? ''} placeholder="Flights, trains, rental car…"></div><div class="f"><label>Languages used (comma separated)</label><input type="text" id="tl" .value=${(t.languages || []).join(', ')}></div><div class="f"><label>Words and phrases picked up</label><textarea id="tw" .value=${t.words ?? ''}></textarea></div><div class="f"><label>Journal</label><textarea id="tj" style="min-height:120px" .value=${t.notes ?? ''}></textarea></div><div id="tx"></div><div class="acts">${
       isNew ? nothing : html`<button class="btn danger" id="tdel">Delete</button>`
     }<span class="sp"></span><button class="btn ghost" id="tcancel">Cancel</button><button class="btn accent" id="tsave">Save</button></div>`,
     (box) => {
@@ -73,6 +78,9 @@ export function tripModal(existing?: Trip | null) {
       g('tsave').onclick = () => {
         const n = g('tn').value.trim();
         if (!n) { toast('Name the trip'); return; }
+        const link = cleanLink(g('tphoto').value);
+        if (link === null) { toast(LINK_ERROR); return; }
+        t.photoUrl = link;
         t.name = n;
         t.start = g('ts').value;
         t.end = g('te').value;
