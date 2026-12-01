@@ -147,7 +147,15 @@ Same rules as Stats where they overlap (a visit belongs to a year if it starts o
 with two deliberate differences: nights are shared out across New Year by the days in each year (`nightsIn`), and "new"
 countries/regions are those never visited, by a dated visit, in an earlier year. Distance is straight lines between the
 stops of that year's trips ("about", only for places with coordinates). Share uses the share sheet, then the clipboard,
-then a box with the text selected. `ui/bars.ts` holds the shared `hbars`/`sec`. Cost lines are meant to join it when Costs lands.
+then a box with the text selected. `ui/bars.ts` holds the shared `hbars`/`sec`. Spend per currency is shown there too (see Costs).
+
+## Costs
+A `Trip` has optional `budget` (`{category: amount}`) and `expenses` (`[{id, date, cat, note, amount}]`), both JSON columns on
+`detour_trips` (0008). Categories are fixed in `COST_CATS` (Transport, Lodging, Food, Activities, Other); anything else becomes Other.
+`state/costs.ts` (pure, tested): `cleanBudget`/`cleanExpenses` (used by `rows.ts`, empty is stored as null), `tripCosts` (actual =
+sum of expenses; with no expenses it falls back to the old single `cost` total, shown as "Not itemised"), `spendByCurrency`
+(one currency per trip, never converted or mixed: Stats and Year in review show one tile per currency). `views/costs.ts`:
+`costsEditor` (section of the trip editor, saved with the trip's Save) and `costSummary` (bars, budget tick, over-budget in `--seal`).
 
 ## Pasting coordinates
 Add/Edit place has a "Paste coordinates" field. `utils/coords.ts` (`parseCoords`, pure, tested) reads Google's formats: degrees-

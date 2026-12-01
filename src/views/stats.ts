@@ -4,6 +4,7 @@ import { axes, D, S } from '../state/state';
 import { $ } from '../utils/dom';
 import { days, overall, yearOf } from '../utils/format';
 import { livedText } from '../state/summary';
+import { money, spendByCurrency } from '../state/costs';
 import { hbars, sec, type Row } from '../ui/bars';
 import { goSub, route } from '../ui/tabs';
 import { renderReview } from './review';
@@ -52,7 +53,7 @@ export function renderStats() {
   const nC = Object.keys(D.cty).filter((c) => D.cty[c].rank > 0 && Geo.a0ByC.get(c)?.properties.s).length;
   const nR = Object.keys(D.reg).filter((k) => D.reg[k].rank > 0).length;
   const tripDays = T.reduce((a, t) => a + days(t.start, t.end), 0);
-  const spend = T.reduce((a, t) => a + (+t.cost || 0), 0);
+  const spend = spendByCurrency(T);
 
   const top = S.places
     .filter((p) => overall(p.ratings) > 0 && (sy === 'all' || placeIdsInY.has(p.id)))
@@ -81,7 +82,7 @@ export function renderStats() {
     }}><option value="all">All time</option>${years.map((y) => html`<option>${y}</option>`)}</select></div><div class="grid"><div class="kpi"><b>${nC}</b><span>countries of ${Geo.sov} (all time)</span></div><div class="kpi"><b>${nR}</b><span>states / provinces (all time)</span></div><div class="kpi"><b>${P.length}</b><span>places visited${sy === 'all' ? '' : ' in ' + sy}</span></div><div class="kpi"><b>${V.length}</b><span>visits${sy === 'all' ? '' : ' in ' + sy}</span></div>${
       nightsTotal ? html`<div class="kpi"><b>${nightsTotal.toLocaleString()}</b><span>nights away${sy === 'all' ? '' : ' in ' + sy}</span></div>` : nothing
     }<div class="kpi"><b>${X.length}</b><span>experiences logged</span></div><div class="kpi"><b>${T.length}</b><span>trips</span></div><div class="kpi"><b>${tripDays}</b><span>days on the road</span></div>${
-      spend ? html`<div class="kpi"><b>${Math.round(spend).toLocaleString()}</b><span>${'spent' + (tripDays ? ' · ' + Math.round(spend / tripDays).toLocaleString() + ' per day' : '')}</span></div>` : nothing
+      spend.map((x) => html`<div class="kpi"><b>${money(x.actual, x.currency)}</b><span>${'spent' + (x.days ? ' · ' + money(x.actual / x.days, x.currency) + ' per day' : '')}</span></div>`)
     }</div>${top.length ? sec('Top rated places', hbars(top.map((p): Row => [p.name, overall(p.ratings), overall(p.ratings).toFixed(1)]), 10)) : nothing}${
       av.length ? sec('Average rating by trait (all places)', hbars(av, 10)) : nothing
     }${

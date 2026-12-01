@@ -4,6 +4,7 @@
 // "new" countries are those never visited (by a dated visit) in an earlier year.
 
 import type { Experience, Place, Trip, Visit } from '../types';
+import { money, spendByCurrency, type CurrencyTotal } from './costs';
 import { days, overall, yearOf } from '../utils/format';
 
 export interface ReviewData {
@@ -39,6 +40,8 @@ export interface Review {
   bestExp: Experience | null;
   languages: [string, number][];
   busiestMonth: { month: number; count: number } | null;
+  /** What this year's trips cost, per currency (never mixed). */
+  spend: CurrencyTotal[];
 }
 
 /** Years that have anything logged, newest first. */
@@ -168,6 +171,7 @@ export function yearReview(d: ReviewData, year: string): Review {
     bestExp,
     languages: top(langs, 5),
     busiestMonth: bm && bm[1] >= 2 ? { month: Number(bm[0]), count: bm[1] } : null,
+    spend: spendByCurrency(trips),
   };
 }
 
@@ -178,6 +182,7 @@ export function reviewText(r: Review, countryName: (c: string) => string): strin
   if (r.nights) parts.push(`${r.nights} nights away`);
   if (r.tripDays) parts.push(`${r.tripDays} days on the road`);
   if (r.km) parts.push(`about ${r.km.toLocaleString()} km`);
+  for (const x of r.spend) parts.push(`${money(x.actual, x.currency)} spent`);
   const lines = [`My ${r.year} in Wayfarer: ${parts.join(', ')}.`];
   if (r.countries.length) lines.push('Countries: ' + r.countries.map(countryName).join(', ') + '.');
   if (r.sleptMost) lines.push(`Most nights: ${r.sleptMost.place.name} (${r.sleptMost.nights}).`);

@@ -99,6 +99,19 @@ export interface Trip extends Doc {
   notes: string;
   /** Link to a photo album (Google Photos, Apple Photos, ...). Only the link is stored. Optional: older data has none. */
   photoUrl?: string;
+  /** Budget per cost category (`Transport`, `Lodging`, ...). Optional: older data has none. */
+  budget?: Record<string, number>;
+  /** Itemised spending. Optional: older data has none (then `cost` is the only total). */
+  expenses?: Expense[];
+}
+
+export interface Expense {
+  id: string;
+  /** YYYY-MM-DD or ''. */
+  date: string;
+  cat: string;
+  note: string;
+  amount: number;
 }
 
 export interface Marks extends Doc {

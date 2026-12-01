@@ -400,3 +400,28 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brass-d);outline
 .dialbtn svg{transition:transform .4s}
 #plaque[hidden]{display:none}
 #dial:has(#plaque[hidden]) .dialbtn svg{margin-bottom:0}
+
+/* Costs (trip editor + trip cards) */
+.over{color:var(--seal)}
+.costsum{margin:8px 0 12px}
+.cs-head{font-size:15px;margin-bottom:6px;color:var(--ink-2)}
+.cs-head b{color:var(--ink);font-size:18px}
+.cs-head b.over{color:var(--seal)}
+.cb{display:grid;grid-template-columns:100px 1fr auto;gap:8px;align-items:center;margin:5px 0;font-size:15px}
+.cb em{font-style:normal;color:var(--ink-2);text-align:right}
+.cb em.over{color:var(--seal)}
+.cbar{position:relative;height:9px}
+.cbar i{display:block;height:9px;background:linear-gradient(90deg,#c9a24d,#7c5d27);box-shadow:0 0 0 1px rgba(60,40,15,.45);min-width:2px}
+.cbar i.over{background:linear-gradient(90deg,#b5483a,#7a2418)}
+.cbar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);text-decoration:none}
+.budgetgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-bottom:6px}
+.budgetgrid label{font-family:var(--display);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.exlist{margin-bottom:6px}
+.exrow{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px dotted rgba(91,70,48,.45);font-size:15px}
+.exrow:first-child{border-top:0}
+.exrow .exd{color:var(--ink-2);font-size:13px;min-width:56px}
+.exrow .exc{font-size:13px;color:var(--ink-2);min-width:70px}
+.exrow .exn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exadd{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.exadd input[type=text]{grid-column:1/-1}
+.exadd .btn{justify-self:start}

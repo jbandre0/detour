@@ -1,5 +1,6 @@
 import { html, nothing, render } from 'lit-html';
 import { cn } from '../map/geo';
+import { money } from '../state/costs';
 import { reviewText, reviewYears, yearReview, type Review } from '../state/review';
 import { S } from '../state/state';
 import { livedText } from '../state/summary';
@@ -63,6 +64,7 @@ export function renderReview(year: string) {
               ${r.tripCount ? kpi(r.tripCount, r.tripCount === 1 ? 'trip' : 'trips') : nothing}
               ${r.km ? kpi('≈ ' + r.km.toLocaleString(), 'km along your routes') : nothing}
               ${r.expCount ? kpi(r.expCount, 'experiences logged') : nothing}
+              ${r.spend.map((x) => kpi(money(x.actual, x.currency), 'spent on trips' + (x.days ? ' · ' + money(x.actual / x.days, x.currency) + ' per day' : '')))}
             </div>
             ${r.busiestMonth ? html`<div class="rv-note">Busiest month: ${monthName(r.busiestMonth.month)}</div>` : nothing}
             ${r.countries.length

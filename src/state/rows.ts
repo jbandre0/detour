@@ -4,6 +4,7 @@
 
 import { DEFAULT_AXES } from '../constants';
 import type { Axis, Experience, Marks, Place, Settings, Status, Tier, Trip, Visit } from '../types';
+import { cleanBudget, cleanExpenses } from './costs';
 import { cleanLink } from '../utils/links';
 import { splitMonths } from './summary';
 
@@ -149,6 +150,9 @@ export interface TripRow {
   journal: string | null;
   /** Photo album link (0007_photo_links.sql). */
   photo_url: string | null;
+  /** Costs (0008_phase5.sql): `{category: amount}` and `[{id, date, cat, note, amount}]`. */
+  budget: Record<string, number> | null;
+  expenses: unknown[] | null;
   updated_at: string;
 }
 
@@ -253,6 +257,8 @@ export function tripToRow(t: Trip, userId: string, legacyId: string | null = nul
     words: str(t.words),
     journal: str(t.notes),
     photo_url: cleanLink(t.photoUrl) || null,
+    budget: Object.keys(cleanBudget(t.budget)).length ? cleanBudget(t.budget) : null,
+    expenses: cleanExpenses(t.expenses).length ? cleanExpenses(t.expenses) : null,
     updated_at: iso(t._t),
   };
 }
@@ -365,6 +371,8 @@ export function rowToTrip(r: TripRow): Trip {
     words: s0(r.words),
     notes: s0(r.journal),
     photoUrl: s0(r.photo_url),
+    budget: cleanBudget(r.budget),
+    expenses: cleanExpenses(r.expenses),
     _t: ms(r.updated_at),
   };
 }
