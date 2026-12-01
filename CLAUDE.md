@@ -51,6 +51,7 @@ npm run preview
 | `supabase/migrations/0005_keep_data_on_user_delete.sql`, `0006_trash.sql` | No cascade from `auth.users`; deleted/truncated rows are copied to `detour_trash` with who did it |
 | `supabase/migrations/0007_photo_links.sql` | `photo_url` on visits and trips (album link). Run it BEFORE the app version that writes it goes live, or visit/trip saves are refused and stay queued |
 | `supabase/migrations/0008_phase5.sql` | ONE migration for Phase 5: places `bucket_priority`, `target_year`, `learn_language` (Bucket list) and `course_holes`, `course_par` (Disc golf), experiences `strokes` (Disc golf), trips `budget`, `expenses` JSON (Costs); recreates `detour_place_summary` with the new place columns appended. Run BEFORE the app version that writes them goes live (saves are refused and stay queued until then) |
+| `supabase/migrations/0009_park_code.sql` | National Parks: nullable `park_code` on places (4 lowercase letters) and the summary view recreated with it appended. Run BEFORE the app version that writes it goes live (place saves are refused and stay queued until then) |
 | `supabase/migrations/0004_grants.sql` | Explicit grants to `authenticated`: this shared project does not grant new tables automatically (caused "permission denied for table detour_trips") |
 | `supabase/later/sharing.sql` | Optional brother-to-brother map sharing (Phase 5) |
 | `docs/PLAN.md` | Phases, scope, model recommendations |
@@ -156,6 +157,17 @@ A `Trip` has optional `budget` (`{category: amount}`) and `expenses` (`[{id, dat
 sum of expenses; with no expenses it falls back to the old single `cost` total, shown as "Not itemised"), `spendByCurrency`
 (one currency per trip, never converted or mixed: Stats and Year in review show one tile per currency). `views/costs.ts`:
 `costsEditor` (section of the trip editor, saved with the trip's Save) and `costSummary` (bars, budget tick, over-budget in `--seal`).
+
+## National Parks (step 1 of 2: data, ratings, checklist; the map territories are step 2)
+The 63 parks (the official "National Park" designation only, not other NPS sites) are static data in `src/data/parks.ts`
+(`code` = NPS code, but Sequoia/Kings Canyon are `sequ`/`kica` because the NPS runs them as one site). A park is an ordinary
+place with `Place.parkCode`; you have "been" when that place has a visit. Never change a code: they are saved on places.
+`state/parks.ts` (pure, tested): `parkStatuses`, `parkProgress`, `findExistingForPark` (a place you already have, e.g.
+"Yosemite National Park", gets linked instead of duplicated), `parkPlace`, `axesFor`. Parks are rated on `PARK_AXES`
+(`constants.ts`, ids `np_*`, not editable in Settings) instead of your own axes: `axesFor(p, axes())` is used by the place
+editor and place page, and `radar` takes the axis list. Rating a place that was linked later keeps its old ratings under the
+old axis ids (hidden, but still in `overall`). `views/parks.ts`: the checklist at `#places/parks` (chip "National parks ›"),
+"Add" creates a wishlist place pinned at the park. `ui/stamp.ts` draws the passport stamp; real emblems replace it in step 2.
 
 ## Pasting coordinates
 Add/Edit place has a "Paste coordinates" field. `utils/coords.ts` (`parseCoords`, pure, tested) reads Google's formats: degrees-

@@ -30,5 +30,15 @@ export const DEFAULT_AXES: Axis[] = [
   { id: 'lang', name: 'Language ease' },
   { id: 'return', name: 'Would return' },
 ];
+/** What a national park is rated on instead of the usual axes (a place with a `parkCode`). Ids are saved in `ratings`: never change one. */
+export const PARK_AXES: Axis[] = [
+  { id: 'np_hiking', name: 'Hiking' },
+  { id: 'np_wildlife', name: 'Wildlife' },
+  { id: 'np_scenery', name: 'Scenery' },
+  { id: 'np_unique', name: 'Uniqueness' },
+  { id: 'np_quiet', name: 'Quiet (few crowds)' },
+  { id: 'np_facilities', name: 'Facilities' },
+  { id: 'np_return', name: 'Would return' },
+];
 export const STORAGE_KEY = 'detour.v1';
 export const VIEW_KEY = 'detour.view';

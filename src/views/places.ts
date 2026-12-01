@@ -8,6 +8,8 @@ import { flagBox } from '../ui/flag';
 import { go, goSub, route } from '../ui/tabs';
 import { tagChips } from '../ui/tagFilter';
 import { hasAllTags } from '../state/search';
+import { axesFor } from '../state/parks';
+import { renderParks } from './parks';
 import { renderBucket } from './bucket';
 import { openPlace, renderPlacePage } from './place';
 import { closeModal, modal, tapAgain } from '../ui/modal';
@@ -23,6 +25,7 @@ export const pf = { q: '', tier: '', sort: 'recent' as 'recent' | 'rating' | 'na
 export function renderPlaces() {
   const r = route();
   if (r.tab === 'places' && r.sub === 'bucket') return renderBucket();
+  if (r.tab === 'places' && r.sub === 'parks') return renderParks();
   if (r.tab === 'places' && r.sub) return renderPlacePage(r.sub);
   let list = S.places.slice();
   if (pf.tier) list = list.filter((p) => p.tier === pf.tier);
@@ -49,7 +52,7 @@ export function renderPlaces() {
         pf.tier = t;
         renderPlaces();
       }}>${t ? TLABEL[t] : 'All'}</button>`,
-    )}<button class="chip ghostchip" @click=${() => goSub('places', 'bucket')}>Bucket list ›</button></div>${tagChips(S.places, pf, renderPlaces)}${
+    )}<button class="chip ghostchip" @click=${() => goSub('places', 'bucket')}>Bucket list ›</button><button class="chip ghostchip" @click=${() => goSub('places', 'parks')}>National parks ›</button></div>${tagChips(S.places, pf, renderPlaces)}${
       list.length
         ? list.map((p) => {
             const o = overall(p.ratings);
@@ -158,10 +161,11 @@ export function placeModal(existing?: Place | null, prefill?: Partial<Place>) {
         p.regionKey = '';
         fillRegions();
       };
-      const drawRadar = () => render(radar(p.ratings, 300), g('prad'));
+      const pax = axesFor(p, axes());
+      const drawRadar = () => render(radar(p.ratings, 300, pax), g('prad'));
       const ax = () => {
         render(
-          html`${axes().map(
+          html`${pax.map(
             (a) => html`<div class="ax"><span>${a.name}</span><input type="range" min="0" max="10" step="1" data-ax=${a.id} .value=${String(p.ratings[a.id] || 0)}><b>${p.ratings[a.id] || '–'}</b></div>`,
           )}`,
           g('pax'),

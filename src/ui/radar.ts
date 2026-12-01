@@ -1,9 +1,10 @@
 import { html, svg, nothing, type TemplateResult } from 'lit-html';
 import { axes } from '../state/state';
+import type { Axis } from '../types';
 
 /** Rating radar. `vals` maps axis id to 0..10. */
-export function radar(vals: Record<string, number>, size: number): TemplateResult | typeof nothing {
-  const ax = axes();
+export function radar(vals: Record<string, number>, size: number, axisList?: Axis[]): TemplateResult | typeof nothing {
+  const ax = axisList || axes();
   const n = ax.length;
   if (n < 3) return nothing;
   const R = size / 2 - 30;

@@ -90,10 +90,11 @@ Install: iPhone: Safari > Share > Add to Home Screen. Android: Chrome > menu > I
   "who has been where" leaderboard.
 - **Photos** (DONE as links, not storage): one album link (Google/Apple Photos) per visit and per trip, shown on the place page and trip cards. See CLAUDE.md "Photo albums".
 - **Year in review** (DONE): Wrapped-style page per year at `#stats/<year>` (countries with first-time marks, nights, days on the road, km, where you slept most, best-rated, trips, home for a while, experiences, languages, share). See CLAUDE.md.
-- **Disc golf mode**: courses as places with a course type, rounds as experiences with scores.
+- **Disc golf mode** (SKIPPED on purpose: UDisc already does scoring and course maps better; log a round as an experience instead). The `course_holes`, `course_par` and `strokes` columns from 0008 stay in the database, unused.
 - **Bucket list planner** (DONE): wishlist places with priority, target year and a language to learn, planner at `#places/bucket`, controls on the place page. Needs `0008_phase5.sql`. See CLAUDE.md.
 - **Costs** (DONE): per-trip budget by category and itemised expenses in the trip editor, budget vs actual + cost per day on trip cards, spend in Stats and Year in review. Needs `0008_phase5.sql`. See CLAUDE.md.
 - **Offline-first** (DONE): the app opens offline (service worker + self-hosted fonts), starts from the saved login without a connection; edits queue and sync on reconnect. See CLAUDE.md "Offline".
+- **National Parks edition** (step 1 DONE: list of 63, `park_code` link, park rating axes, checklist at `#places/parks`; step 2: map button zooming to the US, a territory per park that fills in when visited, emblems on the map; needs `0009_park_code.sql`). See CLAUDE.md.
 - **UN-193 counter**: explicit country list instead of the Natural Earth 204.
 
 ## Open decisions for Yasin

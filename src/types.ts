@@ -50,6 +50,8 @@ export interface Place extends Doc {
   targetYear?: number;
   /** A language to learn before going. */
   learnLanguage?: string;
+  /** NPS code (e.g. 'yose') when this place is one of the 63 national parks. Optional: other places have none. */
+  parkCode?: string;
 }
 
 export interface Experience extends Doc {

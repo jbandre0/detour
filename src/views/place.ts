@@ -3,6 +3,7 @@ import { RANK, TIERS, TLABEL } from '../constants';
 import { cn, Geo } from '../map/geo';
 import { select, zoomTo } from '../map/hit';
 import { axes, placeById, removeItem, S, store, upsert, visitsOf } from '../state/state';
+import { axesFor } from '../state/parks';
 import { joinMonths, livedText, splitMonths } from '../state/summary';
 import type { Place, Tier, Visit } from '../types';
 import { closeModal, modal, tapAgain } from '../ui/modal';
@@ -90,7 +91,7 @@ export function renderPlacePage(id: string) {
           )}</div>`
         : nothing}
       ${o || Object.keys(p.ratings || {}).length
-        ? html`<div class="sec"><h3>Ratings${o ? html` · <span class="mono">${o.toFixed(1)}</span>` : nothing}</h3><div class="radar-wrap">${radar(p.ratings, 260)}</div>${axes()
+        ? html`<div class="sec"><h3>Ratings${o ? html` · <span class="mono">${o.toFixed(1)}</span>` : nothing}</h3><div class="radar-wrap">${radar(p.ratings, 260, axesFor(p, axes()))}</div>${axesFor(p, axes())
             .filter((a) => p.ratings[a.id] > 0)
             .map((a) => html`<div class="hb"><span>${a.name}</span><i style="width:${p.ratings[a.id] * 10}%"></i><em class="mono">${p.ratings[a.id]}</em></div>`)}</div>`
         : nothing}

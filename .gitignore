@@ -5,3 +5,6 @@ dist
 scripts/raw
 .DS_Store
 data-import/
+
+# Park emblem originals (step 2 writes cleaned copies to public/img/parks/)
+National Parks/

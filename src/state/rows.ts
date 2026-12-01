@@ -104,6 +104,8 @@ export interface PlaceRow {
   bucket_priority: number | null;
   target_year: number | null;
   learn_language: string | null;
+  /** National parks (0009_park_code.sql): the NPS code, or null. */
+  park_code: string | null;
   updated_at: string;
 }
 
@@ -215,6 +217,7 @@ export function placeToRow(p: Place, userId: string, legacyId: string | null = n
     bucket_priority: inRange(p.bucketPriority, 1, 3),
     target_year: inRange(p.targetYear, 1900, 2200),
     learn_language: str(String(p.learnLanguage ?? '').trim().slice(0, 80)),
+    park_code: /^[a-z]{4}$/.test(p.parkCode ?? '') ? p.parkCode! : null,
     updated_at: iso(p._t),
   };
 }
@@ -335,6 +338,7 @@ export function rowToPlace(r: PlaceSummaryRow): Place {
     bucketPriority: r.bucket_priority ?? 0,
     targetYear: r.target_year ?? 0,
     learnLanguage: s0(r.learn_language),
+    parkCode: s0(r.park_code),
     _t: ms(r.updated_at),
   };
 }
