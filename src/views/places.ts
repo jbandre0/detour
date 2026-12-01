@@ -8,7 +8,7 @@ import { flagBox } from '../ui/flag';
 import { go, route } from '../ui/tabs';
 import { tagChips } from '../ui/tagFilter';
 import { hasAllTags } from '../state/search';
-import { newVisit, openPlace, readVisitFields, renderPlacePage, saveVisit, visitFields, wireVisitFields } from './place';
+import { openPlace, renderPlacePage } from './place';
 import { closeModal, modal, tapAgain } from '../ui/modal';
 import { radar } from '../ui/radar';
 import { tagPicker } from '../ui/tagPicker';
@@ -42,7 +42,7 @@ export function renderPlaces() {
     }}><select id="ps" style="width:130px" .value=${pf.sort} @change=${(e: Event) => {
       pf.sort = (e.target as HTMLSelectElement).value as typeof pf.sort;
       renderPlaces();
-    }}><option value="recent">Most recent</option><option value="rating">Top rated</option><option value="name">A to Z</option></select><button class="btn accent" @click=${() => placeModal(null, undefined, { open: true })}>+ Add place</button></div><div class="chips" style="margin-bottom:14px">${STATUS_CHOICES.map(
+    }}><option value="recent">Most recent</option><option value="rating">Top rated</option><option value="name">A to Z</option></select><button class="btn accent" @click=${() => placeModal(null)}>+ Add place</button></div><div class="chips" style="margin-bottom:14px">${STATUS_CHOICES.map(
       (t) => html`<button class="chip${pf.tier === t ? ' on' : ''}" @click=${() => {
         pf.tier = t;
         renderPlaces();
@@ -75,14 +75,12 @@ const newPlace = (): Place => ({
 });
 
 /**
- * Add or edit a place's details. Visits are edited on the place page; a new place can record
- * its first visit here ("Been there") or go on the wishlist ("Want to go").
- * `opts.open` opens the place page after creating it.
+ * Add or edit a place's details: where it is, ratings, notes, tags. A place says nothing about WHEN: that is a
+ * visit (a stay, a day trip, time lived), added on the place page, and one place can have many (lived there 6 months,
+ * came back for 3 days a year later). A new place only has a "want to go" switch, and its page opens after saving.
  */
-export function placeModal(existing?: Place | null, prefill?: Partial<Place>, opts: { open?: boolean } = {}) {
+export function placeModal(existing?: Place | null, prefill?: Partial<Place>) {
   const isNew = !existing;
-  const first = newVisit('');
-  let been = true;
   const p: Place = JSON.parse(JSON.stringify(existing || Object.assign(newPlace(), prefill || {})));
   const countries = Geo.a0.slice().sort((a, b) => a.properties.n.localeCompare(b.properties.n));
   modal(
@@ -94,7 +92,7 @@ export function placeModal(existing?: Place | null, prefill?: Partial<Place>, op
       (f) => html`<option value=${f.properties.c}>${f.properties.n}</option>`,
     )}</select></div><div class="f"><label>State / province</label><select id="pregion"></select></div></div>${
       isNew
-        ? html`<div class="seg" id="pbeen" style="margin:4px 0 10px"><button type="button" class="on" data-been="1">Been there</button><button type="button" class="w" data-been="0">Want to go</button></div><div id="pfirstv">${visitFields(first, { pre: 'pv' })}</div>`
+        ? html`<label class="wl" style="margin:2px 0 10px"><input type="checkbox" id="pwish" .checked=${!!p.wishlist}> On my wishlist (want to go)</label><div class="hint" style="margin:-4px 0 10px">When you were here (a stay, a day trip, time lived) goes in a visit: add one on the next page, as many as you like.</div>`
         : nothing
     }<div class="f" id="ppin" style="font-size:13px;color:var(--muted)"></div><div class="lbl">Ratings (0 = not rated)</div><div id="prad"></div><div id="pax"></div><div class="f" style="margin-top:10px"><label>Notes</label><textarea id="pnotes" .value=${p.notes ?? ''}></textarea></div><div class="f"><label>Tags (comma separated)</label><input type="text" id="ptags" .value=${(p.tags || []).join(', ')}></div><div class="acts">${
       isNew ? nothing : html`<button class="btn danger" id="pdel">Delete</button>`
@@ -123,17 +121,6 @@ export function placeModal(existing?: Place | null, prefill?: Partial<Place>, op
       };
       g<HTMLSelectElement>('pcountry').value = p.country;
       fillRegions();
-      if (isNew) {
-        wireVisitFields(box, 'pv');
-        const seg = g('pbeen');
-        seg.onclick = (e) => {
-          const b = (e.target as HTMLElement).closest<HTMLElement>('[data-been]');
-          if (!b) return;
-          been = b.dataset.been === '1';
-          seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-          g('pfirstv').style.display = been ? '' : 'none';
-        };
-      }
       pin();
       // Coordinates pasted from Google Maps: pin the place there and pick the country and region it is in.
       const coordHint = g('pcoordhint');
@@ -256,19 +243,12 @@ export function placeModal(existing?: Place | null, prefill?: Partial<Place>, op
         Object.keys(p.ratings).forEach((k) => {
           if (!p.ratings[k]) delete p.ratings[k];
         });
-        if (isNew) {
-          p.wishlist = !been;
-          if (been) {
-            first.placeId = p.id;
-            const err = readVisitFields(box, 'pv', first);
-            if (err) { toast(err); return; }
-          }
-        }
+        if (isNew) p.wishlist = g('pwish').checked;
         upsert('places', p);
-        if (isNew && been) saveVisit(first);
         closeModal();
         toast('Saved ' + p.name);
-        if (isNew && opts.open) openPlace(p.id);
+        // A new place has no visits yet: open its page, where "+ Add visit" is the next step.
+        if (isNew) openPlace(p.id);
       };
     },
   );

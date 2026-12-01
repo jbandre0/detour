@@ -124,6 +124,10 @@ The map tab is a parchment "Chart of the World", ported from the author's Alamas
    "Saved" only when the outbox is empty, and never let an empty server silently wipe a device's
    data (`rescue` in supabaseStore asks first). New tables need explicit grants (0004).
 
+- A place says nothing about WHEN. Add place (Places tab or the map's "Add a place here") only takes where it is, ratings,
+  notes, tags and a "want to go" switch; every stay, day trip or stretch lived is a visit added on the place page (a place
+  can have many: lived 6 months, back for 3 days a year later). A new place has no visits and shows "No status" until one is
+  added; saving opens its page. Don't put time fields back into `placeModal`.
 - Trips: `placeIds` is the ordered route (drag to reorder in the trip editor). Picking a tier for a
   stop creates a visit with that `tripId`; a visit saved with a `tripId` appends its place to the route.
 

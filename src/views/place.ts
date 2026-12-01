@@ -77,7 +77,7 @@ export function renderPlacePage(id: string) {
                   ${trip || v.notes ? html`<div class="s">${trip ? 'Trip: ' + trip.name : ''}${trip && v.notes ? ' · ' : ''}${v.notes}</div>` : nothing}</div>
                 <span class="s">Edit</span></div>`;
             })
-          : html`<div class="s" style="color:var(--muted);margin-bottom:8px">No visits yet.</div>
+          : html`<div class="s" style="color:var(--muted);margin-bottom:8px">No visits yet. Add one for each time you were here: a stay, a day trip, or a stretch you lived here. You can add as many as you like.</div>
               <label class="wl"><input type="checkbox" .checked=${!!p.wishlist} @change=${(e: Event) => {
                 p.wishlist = (e.target as HTMLInputElement).checked;
                 upsert('places', p);
