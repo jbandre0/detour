@@ -317,7 +317,10 @@ function renderStatic() {
   const travels = V.color === 'travels';
   const showTier = (rank: number) => rank > 0 && V.tiers.has(TIER_BY_RANK[rank] as never);
   const wash: [GFeature, [string, string], number][] = []; // feature, tint, alpha
-  if (!travels) {
+  // National Parks mode: clean parchment, so the territories are the only colour on the land.
+  if (V.parks) {
+    /* no country or region wash */
+  } else if (!travels) {
     for (const f of Geo.a0) if (vis(f)) wash.push([f, TINTS[Geo.tint.get(f.properties.c) ?? 0], 0.8]);
   } else {
     for (const f of Geo.a0) {
@@ -367,7 +370,7 @@ function renderStatic() {
   ctx.restore();
 
   // Atlas mode: places you have been get a gilded edge, and visited regions are hatched up close.
-  if (!travels) {
+  if (!travels && !V.parks) {
     ctx.save();
     world();
     ctx.lineJoin = 'round';

@@ -177,7 +177,7 @@ old axis ids (hidden, but still in `overall`). `views/parks.ts`: the checklist a
   Acadia. `map/parkLayer.ts` clips the cells to USA + ASM + VIR land (canvas clip, no polygon clipping) and washes visited ones green
   with pooled edges (`drawTerritories`, on the static chart under the ink; every border dotted); `drawEmblems` is on the moving
   layer (fx.ts) so emblems stay sharp while zooming. Hover tooltip and click go through `parkAt`; the click action is `parkHooks.pick`
-  (set in views/parks.ts: the place page if you have it, else the checklist). In this mode the pins of park places are hidden.
+  (set in views/parks.ts: the place page if you have it, else the checklist). In this mode the pins of park places are hidden. The normal country/region wash and the Atlas gilt edges/hatching are off in this mode (clean parchment, so the territories are the only colour on the land).
 - **Emblems** (`map/emblems.ts`, pure, tested): all 63 are always drawn, visited or not (the territory fill is the only difference).
   Size = `baseSize(k)` squeezed to 0.92 x the distance to the nearest park; under 16 px it becomes a dot, never hidden.
   Files are `public/img/parks/<code>.png`; a park without a file shows a plain badge. Originals live in the gitignored
