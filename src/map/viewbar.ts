@@ -1,4 +1,4 @@
-import { html, render, svg } from 'lit-html';
+import { html, nothing, render, svg } from 'lit-html';
 import { TLABEL, VIEW_KEY, VIEW_TIERS } from '../constants';
 import { D, S } from '../state/state';
 import type { Status } from '../types';
@@ -6,12 +6,22 @@ import { $ } from '../utils/dom';
 import { Geo } from './geo';
 import { M, type ColorMode, type ViewMode } from './mapState';
 import { draw } from './render';
+import { PARK_JUMPS, zoomToBox } from './parkLayer';
+import { parkProgress } from '../state/parks';
 
 const VIEWS: [ViewMode, string][] = [['regions', 'Regions'], ['countries', 'Countries']];
 const COLORS: [ColorMode, string, string][] = [
   ['atlas', 'Atlas', 'Every country painted; flags and gilt edges mark where you have been'],
   ['travels', 'My travels', 'Only where you have been, shaded by how long you stayed'],
 ];
+
+/** National Parks mode on or off. Turning it on zooms to the lower 48. */
+export function setParks(on: boolean) {
+  M.view.parks = on;
+  renderView();
+  draw();
+  if (on && M.W) zoomToBox(PARK_JUMPS[0][1]);
+}
 
 export function loadView() {
   try {
@@ -20,6 +30,7 @@ export function loadView() {
       M.view.mode = v.mode;
       M.view.tiers = new Set(v.tiers);
       if (v.color === 'atlas' || v.color === 'travels') M.view.color = v.color;
+      M.view.parks = v.parks === true;
     }
   } catch {
     /* ignore */
@@ -113,8 +124,16 @@ export function renderView() {
     </div>`,
     $('#dial'),
   );
+  const pp = parkProgress(S.places);
+  render(
+    V.parks
+      ? html`<span class="pb-count"><b>${pp.been}</b> of ${pp.total} national parks</span><span class="pb-jumps">${PARK_JUMPS.map(([name, box]) => html`<button class="chip" @click=${() => zoomToBox(box)}>${name}</button>`)}<button class="chip ghostchip" @click=${() => setParks(false)}>Hide parks</button></span>`
+      : nothing,
+    $('#parkbar'),
+  );
+  $('#zparks')?.setAttribute('aria-pressed', String(V.parks));
   try {
-    localStorage.setItem(VIEW_KEY, JSON.stringify({ mode: V.mode, tiers: Array.from(V.tiers), color: V.color }));
+    localStorage.setItem(VIEW_KEY, JSON.stringify({ mode: V.mode, tiers: Array.from(V.tiers), color: V.color, parks: V.parks }));
   } catch {
     /* ignore */
   }

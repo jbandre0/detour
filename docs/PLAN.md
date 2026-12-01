@@ -94,7 +94,7 @@ Install: iPhone: Safari > Share > Add to Home Screen. Android: Chrome > menu > I
 - **Bucket list planner** (DONE): wishlist places with priority, target year and a language to learn, planner at `#places/bucket`, controls on the place page. Needs `0008_phase5.sql`. See CLAUDE.md.
 - **Costs** (DONE): per-trip budget by category and itemised expenses in the trip editor, budget vs actual + cost per day on trip cards, spend in Stats and Year in review. Needs `0008_phase5.sql`. See CLAUDE.md.
 - **Offline-first** (DONE): the app opens offline (service worker + self-hosted fonts), starts from the saved login without a connection; edits queue and sync on reconnect. See CLAUDE.md "Offline".
-- **National Parks edition** (step 1 DONE: list of 63, `park_code` link, park rating axes, checklist at `#places/parks`; step 2: map button zooming to the US, a territory per park that fills in when visited, emblems on the map; needs `0009_park_code.sql`). See CLAUDE.md.
+- **National Parks edition** (DONE: list of 63, `park_code` link, park rating axes, checklist at `#places/parks`, map mode with a territory per park that fills in when visited, all 63 emblems on the map, emblem script; needs `0009_park_code.sql`). See CLAUDE.md.
 - **UN-193 counter**: explicit country list instead of the Natural Earth 204.
 
 ## Open decisions for Yasin

@@ -8,6 +8,7 @@ import { M, clearSel } from './mapState';
 import { $ } from '../utils/dom';
 import { draw, sched } from './render';
 import { panel } from './panel';
+import { parkAt, parkHooks, parkInfo } from './parkLayer';
 
 export interface Hit {
   reg?: GFeature | null;
@@ -62,9 +63,19 @@ export function move(px: number, py: number) {
   if (M.mv) return;
   M.mv = requestAnimationFrame(() => {
     M.mv = 0;
+    const tip = $('#tip');
+    const pc = M.view.parks ? parkAt(px, py) : null;
+    const pi = pc ? parkInfo(pc) : null;
+    if (pi) {
+      M.hover = null;
+      render(html`${pi.name} National Park<i>${pi.states} · ${pi.been ? 'Been' : pi.added ? 'On your list' : 'Not yet'}</i>`, tip);
+      tip.classList.add('on');
+      tip.style.left = Math.min(px + 16, M.W - 220) + 'px';
+      tip.style.top = py + 16 + 'px';
+      return;
+    }
     const h = hit(px, py);
     const f = h.reg || h.cty;
-    const tip = $('#tip');
     if (f !== M.hover) {
       M.hover = f || null;
       sched();
@@ -82,6 +93,11 @@ export function move(px: number, py: number) {
 }
 
 export function click(px: number, py: number) {
+  const pc = M.view.parks ? parkAt(px, py) : null;
+  if (pc) {
+    parkHooks.pick(pc);
+    return;
+  }
   const h = hit(px, py);
   if (!h.cty && !h.reg) {
     clearSel();

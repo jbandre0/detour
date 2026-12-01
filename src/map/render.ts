@@ -10,6 +10,7 @@ import { degLabel, fitChart, LABEL_AT, LAT_N, LAT_S, maxZoom, mercY, principalAx
 import { buildPaper, INK, paper } from './decor';
 import { Geo, type GFeature } from './geo';
 import { M } from './mapState';
+import { buildTerritories, drawTerritories } from './parkLayer';
 
 const D2R = Math.PI / 180;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -150,6 +151,7 @@ export function resize() {
     const height = c._bm[1][1] - c._bm[0][1];
     c._lab = { x, y, angle: ax.angle, major: Math.min(ax.major, c._bm[1][0] - c._bm[0][0] + height), width: c._bm[1][0] - c._bm[0][0], aspect: height > 0 ? ax.aspect : 1, height } as GFeature['_lab'];
   }
+  buildTerritories();
   M.zoom!.scaleExtent([1, maxZoom(f.scale)]).extent([[0, 0], [W, H]]).translateExtent([[f.neat.x0 - 60, f.neat.y0 - 60], [f.neat.x1 + 60, f.neat.y1 + 60]]);
   buildPaper(W, H, M.dpr);
   hooks.afterResize();
@@ -407,6 +409,9 @@ function renderStatic() {
     }
     ctx.restore();
   }
+
+  // National Parks mode: territories (visited ones washed in), under the ink.
+  drawTerritories(ctx, k, world);
 
   // Ink: dotted region borders up close, dash-dot country borders, solid coastline.
   ctx.save();

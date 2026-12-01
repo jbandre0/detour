@@ -5,7 +5,7 @@ import { click, move } from './hit';
 import { M } from './mapState';
 import { legend, initSearch, panelRefresh } from './panel';
 import { draw, gesture, hooks, resize, sched } from './render';
-import { loadView, renderView } from './viewbar';
+import { loadView, renderView, setParks } from './viewbar';
 import { loadParchment, buildPaper } from './decor';
 import { seedSea, startFx } from './fx';
 import { $ } from '../utils/dom';
@@ -62,6 +62,7 @@ export function initMap() {
     if (open) $<HTMLInputElement>('#msq').focus();
   });
   $('#zhome').addEventListener('click', () => d3.select(box as unknown as HTMLCanvasElement).transition().duration(900).call(M.zoom!.transform, d3.zoomIdentity));
+  $('#zparks').addEventListener('click', () => setParks(!M.view.parks));
   loadView();
   renderView();
   initSearch();

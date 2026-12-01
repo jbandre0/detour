@@ -1,14 +1,23 @@
 import { html, nothing, render } from 'lit-html';
 import { Geo, locate } from '../map/geo';
+import { parkHooks } from '../map/parkLayer';
+import { setParks } from '../map/viewbar';
 import { findExistingForPark, parkPlace, parkProgress, parkStatuses } from '../state/parks';
 import { S, upsert } from '../state/state';
 import type { Park } from '../data/parks';
 import { stamp } from '../ui/stamp';
-import { go } from '../ui/tabs';
+import { go, goSub } from '../ui/tabs';
 import { toast } from '../ui/toast';
 import { $ } from '../utils/dom';
 import { uid } from '../utils/format';
 import { openPlace } from './place';
+
+// Clicking an emblem on the map: open that park's page, or the checklist (where it can be added).
+parkHooks.pick = (code) => {
+  const s = parkStatuses(S.places).find((x) => x.park.code === code);
+  if (s?.place) openPlace(s.place.id);
+  else goSub('places', 'parks');
+};
 
 type Filter = 'all' | 'been' | 'togo';
 let filter: Filter = 'all';
@@ -40,7 +49,7 @@ export function renderParks() {
   const chip = (f: Filter, label: string) => html`<button class="chip ${filter === f ? 'on' : ''}" @click=${() => { filter = f; renderParks(); }}>${label}</button>`;
 
   render(
-    html`<div class="bar"><button class="btn ghost sm" @click=${() => go('places')}>← Places</button><h2>National parks</h2></div>
+    html`<div class="bar"><button class="btn ghost sm" @click=${() => go('places')}>← Places</button><h2>National parks</h2><span class="sp" style="flex:1"></span><button class="btn ghost sm" @click=${() => { go('map'); requestAnimationFrame(() => setParks(true)); }}>See on the map</button></div>
       <div class="np-head"><b class="mono">${been}</b><span>of ${total} national parks</span></div>
       <div class="np-bar" role="progressbar" aria-valuemin="0" aria-valuemax=${total} aria-valuenow=${been}><i style="width:${(100 * been) / total}%"></i></div>
       <div class="chips" style="margin:12px 0">${chip('all', `All ${total}`)}${chip('been', `Been (${been})`)}${chip('togo', `To go (${total - been})`)}</div>

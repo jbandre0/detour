@@ -437,3 +437,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brass-d);outline
 .np-name{font-family:var(--display);font-size:14px;letter-spacing:.04em;margin-top:2px}
 .np-sub{font-size:13px;color:var(--ink-2);margin-bottom:4px}
 .np-card .btn{margin-top:auto}
+
+/* National Parks on the map */
+#parkbar{position:absolute;left:50%;top:30px;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100% - 340px);pointer-events:none}
+#parkbar:empty{display:none}
+#parkbar>*{pointer-events:auto}
+.pb-count{padding:5px 14px 4px;border:1px solid var(--ink);background:rgba(246,236,203,.96);font-family:var(--display);letter-spacing:.06em;font-size:14px;border-radius:2px;box-shadow:0 3px 10px rgba(50,30,10,.35)}
+.pb-count b{font-size:17px}
+.pb-jumps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#zparks[aria-pressed=true]{background:linear-gradient(#6b4f1f,#86642a);color:#fbefc6;box-shadow:inset 0 2px 5px rgba(30,15,0,.65)}
+@media (max-width:720px){#parkbar{top:104px;max-width:calc(100% - 100px)}.pb-count{font-size:12px;padding:4px 10px 3px}.pb-count b{font-size:14px}.pb-jumps .chip{padding:3px 9px;font-size:12px}}

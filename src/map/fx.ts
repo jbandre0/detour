@@ -8,6 +8,7 @@ import { rng } from './chart';
 import { drawBanner, drawFrame, drawRose, drawSerpent, drawShip, flagImage, type Ship } from './decor';
 import { Geo, type GFeature } from './geo';
 import { M } from './mapState';
+import { drawEmblems } from './parkLayer';
 import { P, ROSES } from './render';
 
 const TAU = Math.PI * 2;
@@ -245,10 +246,15 @@ function drawFx(dt: number) {
     drawBanner(g, px, py, img, f.properties.c, k, T);
   }
 
+  // National Parks mode: every park's emblem.
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawEmblems(g, k, sx, sy);
+
   // Your places as pins.
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   for (const p of S.places) {
     if (p.lon == null || p.lat == null) continue;
+    if (M.view.parks && p.parkCode) continue; // the park's emblem stands for it
     if (p.tier && !M.view.tiers.has(p.tier)) continue;
     const q = M.proj!([p.lon, p.lat]);
     if (!q) continue;

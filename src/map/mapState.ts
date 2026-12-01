@@ -43,7 +43,7 @@ export const M = {
   raf: 0,
   mv: 0,
   rt: undefined as ReturnType<typeof setTimeout> | undefined,
-  view: { mode: 'regions' as ViewMode, tiers: new Set<Status>(VIEW_TIERS), color: 'atlas' as ColorMode },
+  view: { mode: 'regions' as ViewMode, tiers: new Set<Status>(VIEW_TIERS), color: 'atlas' as ColorMode, /** National Parks mode: territories and emblems. */ parks: false },
   C: {} as Colors,
   zoom: null as d3.ZoomBehavior<HTMLCanvasElement, unknown> | null,
   ctx: null as CanvasRenderingContext2D | null,

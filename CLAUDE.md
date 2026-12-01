@@ -44,6 +44,7 @@ npm run preview
 | `public/data/a0.topo.json` | Countries = the provinces merged by country (so edges match exactly); names/props from Natural Earth 50m. Props: `n` name, `c` ADM0_A3, `ct` continent, `s` 1 if sovereign |
 | `public/data/a1.topo.json` | States/provinces (Natural Earth 10m admin-1, Visvalingam 36%, quantization 60000: Alamasim's detail). Props: `n` name, `c` ADM0_A3, `k` region key |
 | `public/data/cities.json` | 3,119 searchable cities: `[name, ADM0_A3, admin1Name, lon, lat, pop]`, pop >= 100k or capital |
+| `public/img/parks/<code>.png` | The 63 park emblems (cleaned by `scripts/build-park-emblems.mjs`, ~1.9 MB, saved for offline). Originals in `National Parks/` are gitignored |
 | `data-import/*.json` | Yasin's real data. **Local only, gitignored, never commit** (repo is public). Import via Settings > Restore |
 | `reference/artifact-v8-single-file.html` | The last published artifact, everything inlined. Reference only |
 | `supabase/migrations/0001_init.sql` | Phase 2 schema: `detour_*` tables in a Supabase project SHARED with Daftar. Owner-only RLS |
@@ -158,7 +159,7 @@ sum of expenses; with no expenses it falls back to the old single `cost` total, 
 (one currency per trip, never converted or mixed: Stats and Year in review show one tile per currency). `views/costs.ts`:
 `costsEditor` (section of the trip editor, saved with the trip's Save) and `costSummary` (bars, budget tick, over-budget in `--seal`).
 
-## National Parks (step 1 of 2: data, ratings, checklist; the map territories are step 2)
+## National Parks
 The 63 parks (the official "National Park" designation only, not other NPS sites) are static data in `src/data/parks.ts`
 (`code` = NPS code, but Sequoia/Kings Canyon are `sequ`/`kica` because the NPS runs them as one site). A park is an ordinary
 place with `Place.parkCode`; you have "been" when that place has a visit. Never change a code: they are saved on places.
@@ -167,7 +168,22 @@ place with `Place.parkCode`; you have "been" when that place has a visit. Never 
 (`constants.ts`, ids `np_*`, not editable in Settings) instead of your own axes: `axesFor(p, axes())` is used by the place
 editor and place page, and `radar` takes the axis list. Rating a place that was linked later keeps its old ratings under the
 old axis ids (hidden, but still in `overall`). `views/parks.ts`: the checklist at `#places/parks` (chip "National parks ›"),
-"Add" creates a wishlist place pinned at the park. `ui/stamp.ts` draws the passport stamp; real emblems replace it in step 2.
+"Add" creates a wishlist place pinned at the park, "See on the map" turns the map mode on. `ui/stamp.ts` draws the passport stamp.
+- **Map mode** (`M.view.parks`, saved in `detour.view`; the tools button `#zparks` toggles it and zooms to the lower 48; `#parkbar`
+  has the count and jumps to Lower 48 / Alaska / Hawaii / Samoa / Virgin Is.). `map/territory.ts` (pure, tested): a Voronoi diagram
+  of the 63 parks in projected coordinates, so each park owns the land nearest it and all 63 cover the country. Parks west of
+  lon -128 are also placed one map-width left and right (ghosts), or the Aleutians (far right edge of the flat map) would go to
+  Acadia. `map/parkLayer.ts` clips the cells to USA + ASM + VIR land (canvas clip, no polygon clipping) and washes visited ones green
+  with pooled edges (`drawTerritories`, on the static chart under the ink; every border dotted); `drawEmblems` is on the moving
+  layer (fx.ts) so emblems stay sharp while zooming. Hover tooltip and click go through `parkAt`; the click action is `parkHooks.pick`
+  (set in views/parks.ts: the place page if you have it, else the checklist). In this mode the pins of park places are hidden.
+- **Emblems** (`map/emblems.ts`, pure, tested): all 63 are always drawn, visited or not (the territory fill is the only difference).
+  Size = `baseSize(k)` squeezed to 0.92 x the distance to the nearest park; under 16 px it becomes a dot, never hidden.
+  Files are `public/img/parks/<code>.png`; a park without a file shows a plain badge. Originals live in the gitignored
+  `National Parks/Logo Emblems/`; `node scripts/build-park-emblems.mjs` (macOS: uses `sips`, no dependencies) matches files to
+  parks by name, removes the plain background (flood fill from the edges, plus a second pass for a flat grey rectangle),
+  trims and shrinks to 160 px. Options: `--only`, `--skip`, `--size`, `--dry`. It lists files it cannot match (Chiricahua is a
+  national monument, not one of the 63).
 
 ## Pasting coordinates
 Add/Edit place has a "Paste coordinates" field. `utils/coords.ts` (`parseCoords`, pure, tested) reads Google's formats: degrees-
