@@ -197,6 +197,12 @@ export class SupabaseStore implements Store {
       if (document.visibilityState === 'visible' && Date.now() - this.lastFetch > 15000) void this.refresh();
       if (document.visibilityState === 'hidden') this.flush();
     });
+    // Known offline at launch: say so now and wait for the 'online' event above. A sync cannot succeed, and with an
+    // expired login supabase-js would keep retrying for ~30 s before reporting anything.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      this.setMode('offline');
+      return;
+    }
     void this.push().then(() => this.refresh());
   }
 

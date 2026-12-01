@@ -31,6 +31,8 @@ npm run preview
 | `src/main.ts` | Boot: load saved state, load map data, wire redraw-on-change |
 | `src/types.ts`, `src/constants.ts` | Place/Experience/Trip/Marks/Settings types (match LEGACY-FORMAT.md), tiers, categories |
 | `src/state/` | `state.ts` (S, D, `changed()`, upsert, `setStore`), `store.ts` (Store interface), `localStore.ts`, `supabaseStore.ts` (outbox, refetch, import), `rows.ts` (pure doc<->row + normalizing), `sync.ts` (pure last-write-wins merge), `importer.ts` (pure backup->rows), `summary.ts` (pure place status from visits, mirrors the SQL view), `search.ts` (pure: reorder, tag filter, search everything), `derive.ts` (pure), `elo.ts`, `backup.ts` |
+| `src/offline.ts`, `scripts/swPlugin.mjs`, `scripts/sw.template.js` | Offline: service worker saved at build (`dist/sw.js`), registration, Settings status + reset. `src/fonts.ts` self-hosts the fonts (@fontsource) |
+| `src/state/bootAuth.ts` | Pure startup decision: with a saved login but no connection, start offline from the cache instead of the sign-in screen |
 | `src/supabase.ts`, `src/ui/auth.ts` | Supabase client (PKCE magic link), sign-in screen (invite-only, optional 6-digit code), sign out |
 | `public/manifest.webmanifest`, `public/img/icon-*.png` | PWA manifest + icons (paths relative, so they work under any base path) |
 | `src/map/` | `geo.ts` (load/lookups, atlas colours, ink meshes), `chart.ts` (pure: projection fit, colouring, label axis), `render.ts` (static chart), `fx.ts` (animated layer), `decor.ts` (paper, roses, ships, serpents, flags), `hit.ts`, `panel.ts` (country ledger, search), `viewbar.ts` (cartouche, dial, plaque), `mapState.ts` |
@@ -123,6 +125,24 @@ The map tab is a parchment "Chart of the World", ported from the author's Alamas
 
 - Trips: `placeIds` is the ordered route (drag to reorder in the trip editor). Picking a tier for a
   stop creates a visit with that `tripId`; a visit saved with a `tripId` appends its place to the route.
+
+## Offline
+The app opens with no connection. `scripts/swPlugin.mjs` writes `dist/sw.js` after every build (version = hash of all built
+files, so each deploy is a fresh cache; old caches are deleted on activate). It saves every built file (~10 MB, ~3 MB
+download), handles only same-origin GETs inside the app folder (Supabase is never touched), loads pages network-first
+(4 s) then from the saved copy, and everything else from the saved copy first. Registered in production builds only,
+never in `npm run dev`. Settings > Storage shows the state and has "Reset offline copy" (clears the app files, never data).
+- Fonts are self-hosted (`src/fonts.ts`, @fontsource, only the weights the CSS uses): Google Fonts would not work offline.
+- Startup (`state/bootAuth.ts`): supabase-js reports "no session" when the access token has expired (~1 h) and it cannot
+  refresh, and keeps retrying ~30 s, which used to mean a blank screen. With a saved login (`detour.auth`) we wait at most
+  3 s (not at all when `navigator.onLine` is false), then start from the saved login and the cache; sync resumes by itself.
+  If the login is really dead, the usual SIGNED_OUT reload shows sign-in; the per-user outbox keeps queued edits.
+- iPhone: a home-screen app has its own storage, so the email link signs in Safari, not the app (needs the 6-digit code
+  path, i.e. custom SMTP + `{{ .Token }}` in the Magic Link template). Installed apps are exempt from Safari's 7-day
+  storage clearing; what lives only on the device is the queued unsynced edits and the login.
+- To test offline: build in Local mode (`VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= npm run build`), `wayfarer-preview`
+  (port 5190), load once, stop the server, reload. The real-Supabase offline start was tested with an unreachable
+  Supabase URL and a fake saved login; an expired login against real Supabase and iPhone are untested.
 
 ## UI: the Atlas look everywhere
 The whole app is the parchment Atlas, not just the map tab. Navigation is a side rail of brass medals on

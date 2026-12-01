@@ -8,6 +8,7 @@ import { closeModal, modal } from '../ui/modal';
 import { toast } from '../ui/toast';
 import { $ } from '../utils/dom';
 import { uid } from '../utils/format';
+import { offlineState, offlineText, resetOfflineCopy } from '../offline';
 
 let axisTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -48,9 +49,13 @@ export function renderSettings() {
       r.onload = () => importFile(String(r.result));
       r.readAsText(f);
       inp.value = '';
-    }}></label></div></div><div class="sec"><h3>Storage</h3><div class="s" id="stinfo" style="color:var(--muted)">${storageText()}</div>${localImportButton()}</div>`,
+    }}></label></div></div><div class="sec"><h3>Storage</h3><div class="s" id="stinfo" style="color:var(--muted)">${storageText()}</div>${localImportButton()}<div class="s" id="offinfo" style="color:var(--muted);margin-top:10px"></div><div class="s" style="color:var(--muted);margin:4px 0 8px">Clears the saved app files, never your data, then reloads and saves them again.</div><button class="btn ghost sm" @click=${() => void resetOfflineCopy()}>Reset offline copy</button></div>`,
     $('#c-config'),
   );
+  void offlineState().then((st) => {
+    const el = document.getElementById('offinfo');
+    if (el) el.textContent = offlineText[st];
+  });
 }
 
 function storageText() {

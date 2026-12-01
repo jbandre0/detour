@@ -93,7 +93,7 @@ Install: iPhone: Safari > Share > Add to Home Screen. Android: Chrome > menu > I
 - **Disc golf mode**: courses as places with a course type, rounds as experiences with scores.
 - **Bucket list planner**: wishlist places with priority and target year, tied to language goals.
 - **Costs**: per-trip budget vs actual by category, cost per day.
-- **Offline-first**: queue edits while offline, sync on reconnect.
+- **Offline-first** (DONE): the app opens offline (service worker + self-hosted fonts), starts from the saved login without a connection; edits queue and sync on reconnect. See CLAUDE.md "Offline".
 - **UN-193 counter**: explicit country list instead of the Natural Earth 204.
 
 ## Open decisions for Yasin

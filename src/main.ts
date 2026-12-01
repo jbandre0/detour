@@ -1,9 +1,12 @@
 import './style.css';
+import './fonts';
 import type { User } from '@supabase/supabase-js';
 import { Geo, initMap, legend, loadGeo, panelRefresh, resize, draw } from './map';
 import { changed, derive, onChange, S, setState, setStore, store } from './state/state';
+import { AUTH_STORAGE_KEY, resolveBoot, savedUser } from './state/bootAuth';
 import { SupabaseStore } from './state/supabaseStore';
 import { supabase, takeAuthUrlError } from './supabase';
+import { registerOffline } from './offline';
 import { hideSignIn, showSignIn } from './ui/auth';
 import { initModal } from './ui/modal';
 import { initSearchAll } from './ui/searchAll';
@@ -72,9 +75,18 @@ function startSignedIn(user: User) {
     return;
   }
   // getSession() waits for the client to finish exchanging a ?code= from a magic link.
-  const { data } = await supabase.auth.getSession();
+  // No session can also mean "the login expired and there is no connection to refresh it": then start from the
+  // saved login with the cached data (offline), not the sign-in screen, and without a long wait. See state/bootAuth.ts.
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(AUTH_STORAGE_KEY);
+  } catch {
+    /* storage blocked: no saved login */
+  }
+  const { boot, session } = await resolveBoot({ getSession: () => supabase!.auth.getSession(), saved: savedUser(raw), onLine: navigator.onLine });
   const urlError = takeAuthUrlError();
-  if (data.session) startSignedIn(data.session.user);
+  if (boot.kind === 'session') startSignedIn(session!.user);
+  else if (boot.kind === 'offline') startSignedIn({ id: boot.user.id, email: boot.user.email } as User);
   else showSignIn(urlError ? 'That sign-in link did not work (' + urlError + '). Request a new one.' : null);
 
   supabase.auth.onAuthStateChange((event, session) => {
@@ -84,6 +96,8 @@ function startSignedIn(user: User) {
     else if ((event === 'SIGNED_OUT' && started) || (session && started && session.user.id !== started)) location.reload();
   });
 })();
+
+registerOffline();
 
 // Handy in the console while developing.
 Object.assign(window, { wayfarer: { S, changed } });
