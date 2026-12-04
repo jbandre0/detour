@@ -252,6 +252,6 @@ stay >= 16px so iPhones don't zoom). Light only: dark mode was dropped on purpos
   Variables (not Secrets) read by `deploy.yml`.
 - Sign-in is email + password (`signInWithPassword`; magic links were dropped 2026-12-04). The app has no sign-up
   and no "forgot password" email: users are added in the Supabase dashboard and reset by SQL (`docs/PLAN.md`
-  "People and passwords"). Signed-in users change their own password from the rail's status button. Never turn off
+  "People and passwords"). Signed-in users change their own password and sign out from Settings > Account (or the rail's status button). Never turn off
   project-wide signups or change Site URL: the project is Daftar's too (same accounts, so same password).
 - Never commit `.env`. Supabase anon key is fine in the client; the service role key never is.

@@ -4,6 +4,7 @@ import { applyBackup, exportData, parseBackup } from '../state/backup';
 import { STORAGE_KEY } from '../constants';
 import { changed, S, store } from '../state/state';
 import type { Backup } from '../types';
+import { changePasswordModal, signOut } from '../ui/auth';
 import { closeModal, modal } from '../ui/modal';
 import { toast } from '../ui/toast';
 import { $ } from '../utils/dom';
@@ -14,7 +15,7 @@ let axisTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function renderSettings() {
   render(
-    html`<div class="bar"><h2>Settings</h2></div><div class="sec"><h3>Rating traits</h3><div class="s" style="color:var(--muted);margin-bottom:8px">These are the sliders on every place. Rename them, add your own, or drop ones you never use. Old ratings stay saved even if a trait is hidden.</div><div id="axl" @input=${(e: Event) => {
+    html`<div class="bar"><h2>Settings</h2></div>${accountSection()}<div class="sec"><h3>Rating traits</h3><div class="s" style="color:var(--muted);margin-bottom:8px">These are the sliders on every place. Rename them, add your own, or drop ones you never use. Old ratings stay saved even if a trait is hidden.</div><div id="axl" @input=${(e: Event) => {
       const el = e.target as HTMLInputElement;
       const i = el.dataset.i;
       if (i == null) return;
@@ -56,6 +57,13 @@ export function renderSettings() {
     const el = document.getElementById('offinfo');
     if (el) el.textContent = offlineText[st];
   });
+}
+
+/** Who is signed in, with the same actions as the rail's status button (easy to miss there). Not in Local mode. */
+function accountSection() {
+  const email = store.user;
+  if (!email) return '';
+  return html`<div class="sec"><h3>Account</h3><div class="s" style="color:var(--muted);margin-bottom:10px">Signed in as <b>${email}</b></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" @click=${() => changePasswordModal(email)}>Change password</button><button class="btn accent" @click=${signOut}>Sign out</button></div></div>`;
 }
 
 function storageText() {

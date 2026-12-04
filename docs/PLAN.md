@@ -75,7 +75,7 @@ Yasin's dashboard checklist (Supabase project shared with Daftar: change only wh
   set encrypted_password = crypt('NEW-PASSWORD-HERE', gen_salt('bf'))
   where email = 'PERSON@EXAMPLE.COM';
   ```
-- Anyone signed in can change their own: the status button at the bottom of the rail > Change password.
+- Anyone signed in can change their own (and sign out): Settings > Account.
 
 Renaming the app/repo (done: Detour -> Wayfarer). Checklist for the GitHub + Supabase side:
 1. GitHub: Settings > General > Repository name. The Pages URL becomes `https://jbandre0.github.io/<new name>/`.
