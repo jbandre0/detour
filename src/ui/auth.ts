@@ -36,7 +36,7 @@ function draw() {
         <input type="password" id="authPassword" required autocomplete="current-password" placeholder="Password" aria-label="Password" ?disabled=${v.busy}>
         <button class="btn accent" type="submit" ?disabled=${v.busy}>${v.busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
-      <p class="s">Forgot your password? Ask Yasin for a new one.</p>
+      <p class="s">Forgot your password? Ask Justin for a new one.</p>
       ${v.error ? html`<p class="err">${v.error}</p>` : ''}
     </div>`,
     $('#auth'),
