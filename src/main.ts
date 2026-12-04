@@ -6,7 +6,7 @@ import { locate } from './map/geo';
 import { changed, derive, onChange, S, setState, setStore, store } from './state/state';
 import { AUTH_STORAGE_KEY, resolveBoot, savedUser } from './state/bootAuth';
 import { SupabaseStore } from './state/supabaseStore';
-import { supabase, takeAuthUrlError } from './supabase';
+import { supabase } from './supabase';
 import { registerOffline } from './offline';
 import { hideSignIn, showSignIn } from './ui/auth';
 import { initModal } from './ui/modal';
@@ -75,7 +75,6 @@ function startSignedIn(user: User) {
     void startApp();
     return;
   }
-  // getSession() waits for the client to finish exchanging a ?code= from a magic link.
   // No session can also mean "the login expired and there is no connection to refresh it": then start from the
   // saved login with the cached data (offline), not the sign-in screen, and without a long wait. See state/bootAuth.ts.
   let raw: string | null = null;
@@ -85,13 +84,12 @@ function startSignedIn(user: User) {
     /* storage blocked: no saved login */
   }
   const { boot, session } = await resolveBoot({ getSession: () => supabase!.auth.getSession(), saved: savedUser(raw), onLine: navigator.onLine });
-  const urlError = takeAuthUrlError();
   if (boot.kind === 'session') startSignedIn(session!.user);
   else if (boot.kind === 'offline') startSignedIn({ id: boot.user.id, email: boot.user.email } as User);
-  else showSignIn(urlError ? 'That sign-in link did not work (' + urlError + '). Request a new one.' : null);
+  else showSignIn();
 
   supabase.auth.onAuthStateChange((event, session) => {
-    // Signed in from another tab (the magic link opened there): start here too.
+    // Signed in on the sign-in screen, here or in another tab: start.
     if (event === 'SIGNED_IN' && session && !started) startSignedIn(session.user);
     // Signed out, or a different account: start clean.
     else if ((event === 'SIGNED_OUT' && started) || (session && started && session.user.id !== started)) location.reload();

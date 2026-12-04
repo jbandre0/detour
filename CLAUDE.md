@@ -33,7 +33,7 @@ npm run preview
 | `src/state/` | `state.ts` (S, D, `changed()`, upsert, `setStore`), `store.ts` (Store interface), `localStore.ts`, `supabaseStore.ts` (outbox, refetch, import), `rows.ts` (pure doc<->row + normalizing), `sync.ts` (pure last-write-wins merge), `importer.ts` (pure backup->rows), `summary.ts` (pure place status from visits, mirrors the SQL view), `search.ts` (pure: reorder, tag filter, search everything), `derive.ts` (pure), `elo.ts`, `backup.ts` |
 | `src/offline.ts`, `scripts/swPlugin.mjs`, `scripts/sw.template.js` | Offline: service worker saved at build (`dist/sw.js`), registration, Settings status + reset. `src/fonts.ts` self-hosts the fonts (@fontsource) |
 | `src/state/bootAuth.ts` | Pure startup decision: with a saved login but no connection, start offline from the cache instead of the sign-in screen |
-| `src/supabase.ts`, `src/ui/auth.ts` | Supabase client (PKCE magic link), sign-in screen (invite-only, optional 6-digit code), sign out |
+| `src/supabase.ts`, `src/ui/auth.ts` | Supabase client, sign-in screen (email + password, invite-only), change password, sign out |
 | `public/manifest.webmanifest`, `public/img/icon-*.png` | PWA manifest + icons (paths relative, so they work under any base path) |
 | `src/map/` | `geo.ts` (load/lookups, atlas colours, ink meshes), `chart.ts` (pure: projection fit, colouring, label axis), `render.ts` (static chart), `fx.ts` (animated layer), `decor.ts` (paper, roses, ships, serpents, flags), `hit.ts`, `panel.ts` (country ledger, search), `viewbar.ts` (cartouche, dial, plaque), `mapState.ts` |
 | `src/views/` | One file per tab: places, log, trips, rank, stats, settings (each has its modal). `place.ts`: place page `#places/<id>` + visit editor |
@@ -215,9 +215,8 @@ never in `npm run dev`. Settings > Storage shows the state and has "Reset offlin
   refresh, and keeps retrying ~30 s, which used to mean a blank screen. With a saved login (`detour.auth`) we wait at most
   3 s (not at all when `navigator.onLine` is false), then start from the saved login and the cache; sync resumes by itself.
   If the login is really dead, the usual SIGNED_OUT reload shows sign-in; the per-user outbox keeps queued edits.
-- iPhone: a home-screen app has its own storage, so the email link signs in Safari, not the app (needs the 6-digit code
-  path, i.e. custom SMTP + `{{ .Token }}` in the Magic Link template). Installed apps are exempt from Safari's 7-day
-  storage clearing; what lives only on the device is the queued unsynced edits and the login.
+- iPhone: a home-screen app has its own storage, so you sign in once inside the installed app. Installed apps are
+  exempt from Safari's 7-day storage clearing; what lives only on the device is the queued unsynced edits and the login.
 - To test offline: build in Local mode (`VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= npm run build`), `wayfarer-preview`
   (port 5190), load once, stop the server, reload. The real-Supabase offline start was tested with an unreachable
   Supabase URL and a fake saved login; an expired login against real Supabase and iPhone are untested.
@@ -251,8 +250,8 @@ stay >= 16px so iPhones don't zoom). Light only: dark mode was dropped on purpos
 - New Supabase tables need explicit `grant ... to authenticated` (see 0004) besides RLS policies.
 - Hosting: GitHub Pages at `https://jbandre0.github.io/wayfarer/`. The base path is `/wayfarer/` (`vite.config.ts`, overridable with `VITE_BASE`) and must match the repo name: if the repo is renamed again, change it there. Pushing edits to `.github/workflows/` needs a GitHub token with the `workflow` scope, which this setup lacks. Supabase variables are repository
   Variables (not Secrets) read by `deploy.yml`.
-- Sign-in uses `shouldCreateUser: false`: Wayfarer is invite-only (users added in the Supabase
-  dashboard). Never turn off project-wide signups or change Site URL: the project is Daftar's too.
-- An iPhone home-screen app has its own storage, so the magic link signs in Safari, not the app;
-  the 6-digit code path (`verifyOtp`) covers that once the email template has `{{ .Token }}`.
+- Sign-in is email + password (`signInWithPassword`; magic links were dropped 2026-12-04). The app has no sign-up
+  and no "forgot password" email: users are added in the Supabase dashboard and reset by SQL (`docs/PLAN.md`
+  "People and passwords"). Signed-in users change their own password from the rail's status button. Never turn off
+  project-wide signups or change Site URL: the project is Daftar's too (same accounts, so same password).
 - Never commit `.env`. Supabase anon key is fine in the client; the service role key never is.

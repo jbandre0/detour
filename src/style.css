@@ -81,9 +81,7 @@ body.signed-out #auth{display:flex}
 #auth .s{color:var(--ink-2);margin:0 0 12px;text-align:center;font-style:italic;font-family:var(--italic)}
 #auth form{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
 #auth .btn{padding:10px 14px}
-#auth #authCode{letter-spacing:.2em;font-variant-numeric:tabular-nums;text-align:center}
 #auth .err{color:var(--seal);font-size:15px;margin:12px 0 0;text-align:center}
-#auth .linkbtn{background:none;border:0;padding:0;color:var(--seal);text-decoration:underline;margin:0 auto 14px;display:block}
 
 /* ---- Buttons: brass medals ---- */
 .btn{font-family:var(--display);font-size:14.5px;letter-spacing:.06em;padding:7px 16px 6px;min-height:36px;border-radius:999px;border:1px solid #4a3513;color:#2b1d0c;
@@ -98,7 +96,7 @@ body.signed-out #auth{display:flex}
 @media (max-width:720px){.btn.sm{min-height:36px}}
 
 /* ---- Fields: inset parchment, written in ink ---- */
-input[type=text],input[type=search],input[type=date],input[type=time],input[type=number],select,textarea{font-family:var(--body);font-size:16px;color:var(--ink);background:rgba(255,248,224,.8);border:1px solid var(--sepia);border-radius:3px;padding:7px 10px;width:100%;box-shadow:inset 0 1px 3px rgba(60,40,15,.25)}
+input[type=text],input[type=email],input[type=password],input[type=search],input[type=date],input[type=time],input[type=number],select,textarea{font-family:var(--body);font-size:16px;color:var(--ink);background:rgba(255,248,224,.8);border:1px solid var(--sepia);border-radius:3px;padding:7px 10px;width:100%;box-shadow:inset 0 1px 3px rgba(60,40,15,.25)}
 textarea{min-height:76px;resize:vertical}
 input::placeholder,textarea::placeholder{color:var(--ink-2);opacity:.85;font-style:italic}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--brass-d);outline-offset:-1px}

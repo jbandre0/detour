@@ -1,7 +1,7 @@
 import { html, render } from 'lit-html';
 import { store } from '../state/state';
 import { $ } from '../utils/dom';
-import { signOut } from './auth';
+import { changePasswordModal, signOut } from './auth';
 import { SupabaseStore } from '../state/supabaseStore';
 import { closeModal, modal } from './modal';
 
@@ -47,7 +47,7 @@ function statusModal(t: string) {
       s.user ? html`<div class="s" style="margin-top:6px">Signed in as <b>${s.user}</b></div>` : ''
     }<div class="acts"><button class="btn ghost" @click=${closeModal}>Close</button><span class="sp"></span>${
       s.error ? html`<button class="btn ghost" @click=${showError}>Sync problem details</button>` : ''
-    }${s.user ? html`<button class="btn accent" @click=${signOut}>Sign out</button>` : ''}</div>`,
+    }${s.user ? html`<button class="btn ghost" @click=${() => changePasswordModal(s.user!)}>Change password</button><button class="btn accent" @click=${signOut}>Sign out</button>` : ''}</div>`,
   );
 }
 

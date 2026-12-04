@@ -54,25 +54,28 @@ Hosting stays on GitHub Pages (`https://jbandre0.github.io/<repo name>/`, deploy
 code, neither of which Wayfarer needs.
 
 Built:
-- Sign-in is invite-only from the app (`shouldCreateUser: false`). Project-wide signups stay ON
-  because the Supabase project is shared with Daftar, which needs them.
-- "Email has a code? Enter it instead" on the check-your-email screen (`verifyOtp`). Needed on
-  iPhone: a home-screen app has its own storage, so the email link signs in Safari, not the app.
-  Only works once the email template carries `{{ .Token }}` (step 3 below).
+- Sign-in is email + password and invite-only: the app has no sign-up. Project-wide signups stay ON
+  because the Supabase project is shared with Daftar, which needs them. (Replaced the magic link and
+  6-digit code, so no redirect URL or custom SMTP is needed to sign in.)
 - PWA manifest (`public/manifest.webmanifest`) + 192/512/maskable icons. No service worker:
   the app shell needs a connection to open; data is still cached per device. (Offline-first is Phase 5.)
 
 Yasin's dashboard checklist (Supabase project shared with Daftar: change only what is listed):
-1. Authentication > URL Configuration > Redirect URLs: `https://jbandre0.github.io/<repo name>/**` is
-   listed (add it if not). Do NOT change Site URL, it is Daftar's.
-2. Authentication > Users > Add user > Create new user, once per brother: their email, any long
-   random password (never used), tick Auto Confirm User. Not "Send invitation": invite links go to
-   Daftar's Site URL. Daftar's signup trigger also gives them a Daftar trial; harmless.
-3. Only if anyone installs on an iPhone: set up custom SMTP (Authentication > Emails > SMTP
-   Settings, e.g. Resend free tier), then in Authentication > Emails > Templates > Magic Link add
-   a line `Or enter this code: {{ .Token }}`. Both are project-wide, so Daftar's emails change too.
+1-3. See "People and passwords" below (the old magic-link steps no longer apply).
 4. DONE (confirmed 2026-11-30: the old place columns no longer exist): `supabase/migrations/0003_drop_place_visit_columns.sql`.
    Running it again just errors ("column tier does not exist"), which is harmless.
+
+### People and passwords
+- Add a brother: Authentication > Users > Add user > Create new user, their email, their password, tick
+  Auto Confirm User. No email is sent. Not "Send invitation". Daftar's signup trigger also gives them a
+  Daftar profile and trial; harmless.
+- Set or reset a password (an account that already exists, including your own), in the SQL Editor:
+  ```sql
+  update auth.users
+  set encrypted_password = crypt('NEW-PASSWORD-HERE', gen_salt('bf'))
+  where email = 'PERSON@EXAMPLE.COM';
+  ```
+- Anyone signed in can change their own: the status button at the bottom of the rail > Change password.
 
 Renaming the app/repo (done: Detour -> Wayfarer). Checklist for the GitHub + Supabase side:
 1. GitHub: Settings > General > Repository name. The Pages URL becomes `https://jbandre0.github.io/<new name>/`.
@@ -80,7 +83,7 @@ Renaming the app/repo (done: Detour -> Wayfarer). Checklist for the GitHub + Sup
 3. Set `base` in `vite.config.ts` to `/<new name>/`, push (or Actions > "Deploy to GitHub Pages" > Run
    workflow). A rename alone does not redeploy, and the base path must match the repo name.
 4. Supabase > Authentication > URL Configuration > Redirect URLs: add `https://jbandre0.github.io/<new name>/**`
-   (leave Site URL alone, it is Daftar's). Sign-in links fail until this is added.
+   (leave Site URL alone, it is Daftar's). Password sign-in works without it.
 5. Reinstall the home-screen app from the new URL (the old URL no longer exists). Data is safe: it is in your account.
 
 Install: iPhone: Safari > Share > Add to Home Screen. Android: Chrome > menu > Install app.
@@ -98,6 +101,6 @@ Install: iPhone: Safari > Share > Add to Home Screen. Android: Chrome > menu > I
 - **UN-193 counter**: explicit country list instead of the Natural Earth 204.
 
 ## Open decisions for Yasin
-1. Login method: magic link (default) or Google sign-in?
+1. Login method: DECIDED, email + password.
 2. Domain: free `*.vercel.app` or buy one?
 3. Should brothers see each other's maps at all (Phase 5) or stay fully separate?
