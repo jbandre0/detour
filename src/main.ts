@@ -13,6 +13,7 @@ import { initModal } from './ui/modal';
 import { initSearchAll } from './ui/searchAll';
 import { status } from './ui/status';
 import { initTabs, renderAll, renderTab, setInitialTab } from './ui/tabs';
+import { autoTour, setTourUser } from './ui/tour';
 import { $ } from './utils/dom';
 
 initModal();
@@ -66,13 +67,16 @@ function startSignedIn(user: User) {
   hideSignIn();
   const s = new SupabaseStore(supabase!, user.id, user.email ?? null, () => S);
   setStore(s);
-  void startApp().then(() => s.start());
+  setTourUser(user.id);
+  // The tour waits for the first sync, so it never sits on top of a question about this device's data. On a very slow
+  // connection it stops waiting (and stands aside if such a question turns up later).
+  void startApp().then(() => Promise.race([s.start(), new Promise((r) => setTimeout(r, 8000))])).then(autoTour);
 }
 
 (async function boot() {
   if (!supabase) {
     // No Supabase configured (tests, offline dev): Local mode.
-    void startApp();
+    void startApp().then(autoTour);
     return;
   }
   // No session can also mean "the login expired and there is no connection to refresh it": then start from the

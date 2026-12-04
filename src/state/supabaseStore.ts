@@ -186,8 +186,8 @@ export class SupabaseStore implements Store {
 
   // ---- lifecycle --------------------------------------------------------------------------------
 
-  /** First fetch, then keep in sync: refetch on focus / reconnect, push queued writes. */
-  start() {
+  /** First fetch, then keep in sync: refetch on focus / reconnect, push queued writes. Resolves after that first sync. */
+  start(): Promise<void> {
     window.addEventListener('online', () => {
       this.retryDelay = 5000;
       void this.push().then(() => this.refresh());
@@ -201,9 +201,9 @@ export class SupabaseStore implements Store {
     // expired login supabase-js would keep retrying for ~30 s before reporting anything.
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       this.setMode('offline');
-      return;
+      return Promise.resolve();
     }
-    void this.push().then(() => this.refresh());
+    return this.push().then(() => this.refresh());
   }
 
   /** Forget this user's local cache and queue (sign out). */

@@ -47,12 +47,12 @@ export function renderPlaces() {
     }}><select id="ps" style="width:130px" .value=${pf.sort} @change=${(e: Event) => {
       pf.sort = (e.target as HTMLSelectElement).value as typeof pf.sort;
       renderPlaces();
-    }}><option value="recent">Most recent</option><option value="rating">Top rated</option><option value="name">A to Z</option></select><button class="btn accent" @click=${() => placeModal(null)}>+ Add place</button></div><div class="chips" style="margin-bottom:14px">${STATUS_CHOICES.map(
+    }}><option value="recent">Most recent</option><option value="rating">Top rated</option><option value="name">A to Z</option></select><button class="btn accent" data-tour="add-place" @click=${() => placeModal(null)}>+ Add place</button></div><div class="chips" style="margin-bottom:14px">${STATUS_CHOICES.map(
       (t) => html`<button class="chip${pf.tier === t ? ' on' : ''}" @click=${() => {
         pf.tier = t;
         renderPlaces();
       }}>${t ? TLABEL[t] : 'All'}</button>`,
-    )}<button class="chip ghostchip" @click=${() => goSub('places', 'bucket')}>Bucket list ›</button><button class="chip ghostchip" @click=${() => goSub('places', 'parks')}>National parks ›</button></div>${tagChips(S.places, pf, renderPlaces)}${
+    )}<button class="chip ghostchip" data-tour="place-lists" @click=${() => goSub('places', 'bucket')}>Bucket list ›</button><button class="chip ghostchip" data-tour="place-lists" @click=${() => goSub('places', 'parks')}>National parks ›</button></div>${tagChips(S.places, pf, renderPlaces)}${
       list.length
         ? list.map((p) => {
             const o = overall(p.ratings);

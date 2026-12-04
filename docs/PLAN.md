@@ -98,6 +98,7 @@ Install: iPhone: Safari > Share > Add to Home Screen. Android: Chrome > menu > I
 - **Costs** (DONE): per-trip budget by category and itemised expenses in the trip editor, budget vs actual + cost per day on trip cards, spend in Stats and Year in review. Needs `0008_phase5.sql`. See CLAUDE.md.
 - **Offline-first** (DONE): the app opens offline (service worker + self-hosted fonts), starts from the saved login without a connection; edits queue and sync on reconnect. See CLAUDE.md "Offline".
 - **National Parks edition** (DONE: list of 63, `park_code` link, park rating axes, checklist at `#places/parks`, map mode with a territory per park that fills in when visited, all 63 emblems on the map, emblem script; needs `0009_park_code.sql`). See CLAUDE.md.
+- **Guided tour** (DONE): highlights buttons one by one on app start until "Don't show this again"; replay in Settings. See CLAUDE.md "Guided tour".
 - **UN-193 counter**: explicit country list instead of the Natural Earth 204.
 
 ## Open decisions for Yasin

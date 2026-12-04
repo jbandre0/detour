@@ -38,7 +38,7 @@ export function renderLog() {
     html`<div class="bar"><h2>Experience log</h2><input type="search" id="eq" placeholder="Search" style="width:180px" .value=${live(ef.q)} @input=${(e: Event) => {
       ef.q = (e.target as HTMLInputElement).value;
       renderLog();
-    }}><button class="btn accent" @click=${() => expModal()}>+ Log experience</button></div><div class="chips" style="margin-bottom:14px"><button class="chip${ef.cat === '' ? ' on' : ''}" @click=${() => { ef.cat = ''; renderLog(); }}>All</button>${CATS.map(
+    }}><button class="btn accent" data-tour="add-exp" @click=${() => expModal()}>+ Log experience</button></div><div class="chips" style="margin-bottom:14px"><button class="chip${ef.cat === '' ? ' on' : ''}" @click=${() => { ef.cat = ''; renderLog(); }}>All</button>${CATS.map(
       (c) => html`<button class="chip${ef.cat === c ? ' on' : ''}" @click=${() => { ef.cat = c; renderLog(); }}>${c}</button>`,
     )}</div>${tagChips(S.exps, ef, renderLog)}${
       list.length ? nothing : S.exps.length ? html`<div class="empty">Nothing matches these filters.</div>` : html`<div class="empty">Nothing logged yet. Meals, hikes, rounds of disc golf, strangers who changed your day, all of it goes here.</div>`

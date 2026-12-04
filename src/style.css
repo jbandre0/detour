@@ -216,6 +216,29 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brass-d);outline
 .errbox{white-space:pre-wrap;word-break:break-word;font-size:13px;background:rgba(255,248,224,.8);border:1px solid var(--sepia);border-radius:3px;padding:10px;max-height:40vh;overflow:auto}
 .linkish{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 
+/* ---- Guided tour: a shade with a hole round one button, and a box beside it ---- */
+#tour{position:fixed;inset:0;z-index:25;overflow:hidden}
+#tour[hidden]{display:none}
+[data-tour]{scroll-margin:14px}
+.tshade{position:absolute;inset:0}
+.thole{position:absolute;pointer-events:none;border-radius:8px;border:2px solid var(--brass-l);box-shadow:0 0 0 1px #3a2a17,0 0 14px 3px rgba(239,216,142,.75),0 0 0 200vmax rgba(30,20,8,.6);transition:left .25s,top .25s,width .25s,height .25s}
+.thole.none{border:0;box-shadow:0 0 0 200vmax rgba(30,20,8,.6)}
+.tcard{position:absolute;width:min(340px,calc(100vw - 20px));padding:18px 20px 14px;border:1px solid #3a2a17;border-radius:3px;box-shadow:inset 0 0 0 4px rgba(243,231,196,.75),inset 0 0 0 5px rgba(60,40,15,.5),0 12px 30px rgba(20,12,4,.55)}
+.thead{display:flex;align-items:center;gap:10px}
+.thead .medal{flex:none;cursor:default;transform:none}
+.thead h2{font-size:21px;line-height:1.1}
+.tcard p{margin:10px 0 8px}
+.tstep{font-family:var(--italic);font-style:italic;font-size:14px;color:var(--ink-2)}
+.thide{display:flex;align-items:center;gap:8px;margin:8px 0 10px;font-size:15px;cursor:pointer}
+.thide input{width:auto;margin:0}
+.tacts{display:flex;align-items:center;gap:8px}
+.tacts .sp{flex:1}
+.tarrow{display:none;position:absolute;width:13px;height:13px;background:#ecdcad;border:solid #3a2a17;border-width:0 0 1px 1px}
+.tcard[data-side=left] .tarrow{display:block;left:-7px;top:calc(var(--at) - 7px);transform:rotate(45deg)}
+.tcard[data-side=right] .tarrow{display:block;right:-7px;top:calc(var(--at) - 7px);transform:rotate(225deg)}
+.tcard[data-side=top] .tarrow{display:block;top:-7px;left:calc(var(--at) - 7px);transform:rotate(135deg)}
+.tcard[data-side=bottom] .tarrow{display:block;bottom:-7px;left:calc(var(--at) - 7px);transform:rotate(-45deg)}
+
 /* ---- Rank ---- */
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
 .vs button{background:var(--slip);border:1px solid #3a2a17;border-radius:3px;padding:30px 14px;font-family:var(--display);font-size:25px;color:var(--ink);

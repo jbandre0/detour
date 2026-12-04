@@ -7,6 +7,7 @@ import type { Backup } from '../types';
 import { changePasswordModal, signOut } from '../ui/auth';
 import { closeModal, modal } from '../ui/modal';
 import { toast } from '../ui/toast';
+import { startTour } from '../ui/tour';
 import { $ } from '../utils/dom';
 import { uid } from '../utils/format';
 import { offlineState, offlineText, resetOfflineCopy } from '../offline';
@@ -15,7 +16,7 @@ let axisTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function renderSettings() {
   render(
-    html`<div class="bar"><h2>Settings</h2></div>${accountSection()}<div class="sec"><h3>Rating traits</h3><div class="s" style="color:var(--muted);margin-bottom:8px">These are the sliders on every place. Rename them, add your own, or drop ones you never use. Old ratings stay saved even if a trait is hidden.</div><div id="axl" @input=${(e: Event) => {
+    html`<div class="bar"><h2>Settings</h2><button class="btn ghost sm" @click=${startTour}>Take the tour</button></div>${accountSection()}<div class="sec"><h3>Rating traits</h3><div class="s" style="color:var(--muted);margin-bottom:8px">These are the sliders on every place. Rename them, add your own, or drop ones you never use. Old ratings stay saved even if a trait is hidden.</div><div id="axl" @input=${(e: Event) => {
       const el = e.target as HTMLInputElement;
       const i = el.dataset.i;
       if (i == null) return;
@@ -39,7 +40,7 @@ export function renderSettings() {
     }}>Add</button></div></div><div class="sec"><h3>Default currency</h3><input type="text" id="cur" .value=${live(S.cfg.currency)} style="max-width:120px" @change=${(e: Event) => {
       S.cfg.currency = (e.target as HTMLInputElement).value.trim() || 'USD';
       store.put(S.cfg);
-    }}></div><div class="sec"><h3>Backup</h3><div class="s" style="color:var(--muted);margin-bottom:10px">Your data is saved automatically. A backup file is still worth having.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" @click=${doExport}>Download backup (JSON)</button><button class="btn ghost" @click=${() => {
+    }}></div><div class="sec" data-tour="backup"><h3>Backup</h3><div class="s" style="color:var(--muted);margin-bottom:10px">Your data is saved automatically. A backup file is still worth having.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" @click=${doExport}>Download backup (JSON)</button><button class="btn ghost" @click=${() => {
       const t = exportData();
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Copied'), () => exportModal(t));
     }}>Copy JSON</button><label class="btn ghost" style="cursor:pointer">Restore from file<input type="file" id="imp" accept=".json,application/json" style="display:none" @change=${(e: Event) => {

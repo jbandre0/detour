@@ -63,7 +63,7 @@ export function renderAll() {
   render(
     html`${TABS.map(
       (t) =>
-        html`<button class="rbtn ${t[0] === tab ? 'on' : ''}" title=${t[1]} aria-label=${t[1]} aria-current=${t[0] === tab ? 'page' : nothing} @click=${() => go(t[0])}><span class="medal">${ICONS[t[0]]}</span><span class="rl">${t[1]}</span></button>`,
+        html`<button class="rbtn ${t[0] === tab ? 'on' : ''}" data-tour=${'nav-' + t[0]} title=${t[1]} aria-label=${t[1]} aria-current=${t[0] === tab ? 'page' : nothing} @click=${() => go(t[0])}><span class="medal">${ICONS[t[0]]}</span><span class="rl">${t[1]}</span></button>`,
     )}`,
     $('#nav'),
   );

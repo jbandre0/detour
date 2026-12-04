@@ -18,7 +18,7 @@ import { costsEditor } from './costs';
 export function renderTrips() {
   const list = S.trips.slice().sort((a, b) => (b.start || '').localeCompare(a.start || ''));
   render(
-    html`<div class="bar"><h2>Trips</h2><button class="btn accent" @click=${() => tripModal()}>+ New trip</button></div>${
+    html`<div class="bar"><h2>Trips</h2><button class="btn accent" data-tour="add-trip" @click=${() => tripModal()}>+ New trip</button></div>${
       list.length ? nothing : html`<div class="empty">No trips yet. A trip groups places, dates, spending, languages used and a journal.</div>`
     }${list.map((t) => {
       const d = days(t.start, t.end);

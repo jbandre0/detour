@@ -37,7 +37,7 @@ npm run preview
 | `public/manifest.webmanifest`, `public/img/icon-*.png` | PWA manifest + icons (paths relative, so they work under any base path) |
 | `src/map/` | `geo.ts` (load/lookups, atlas colours, ink meshes), `chart.ts` (pure: projection fit, colouring, label axis), `render.ts` (static chart), `fx.ts` (animated layer), `decor.ts` (paper, roses, ships, serpents, flags), `hit.ts`, `panel.ts` (country ledger, search), `viewbar.ts` (cartouche, dial, plaque), `mapState.ts` |
 | `src/views/` | One file per tab: places, log, trips, rank, stats, settings (each has its modal). `place.ts`: place page `#places/<id>` + visit editor |
-| `src/ui/` | modal, toast, status (rail button: tap for sync state, account, sign out), tabs (`#tab/<sub>` routes, renders the rail), icons (rail line icons), flag (framed flag plaque), tagPicker, tagFilter, searchAll (rail 🔍 and `/`), radar |
+| `src/ui/` | tour (guided tour), modal, toast, status (rail button: tap for sync state, account, sign out), tabs (`#tab/<sub>` routes, renders the rail), icons (rail line icons), flag (framed flag plaque), tagPicker, tagFilter, searchAll (rail 🔍 and `/`), radar |
 | `tests/` | Vitest tests. `tests/fixtures/sample-backup.json` is synthetic data in the backup format |
 | `src/style.css` | All styles. Atlas tokens on `:root`, light only. Generic kit first (rail, buttons, fields, chips, slips, modal), then the map tab's own rules |
 | `index.html` | Markup shell: header/nav, one `<section class="view">` per tab, modal, toast |
@@ -134,6 +134,14 @@ The map tab is a parchment "Chart of the World", ported from the author's Alamas
 - A Day trip visit is one day: the visit editor shows a single "Date" (no "To", no nights) and saves `end = start`, `nights = ''` (`wireVisitFields` / `readVisitFields` in `views/place.ts`). A day-trip stop created from a trip's route gets the trip's first day.
 - Trips: `placeIds` is the ordered route (drag to reorder in the trip editor). Picking a tier for a
   stop creates a visit with that `tripId`; a visit saved with a `tripId` appends its place to the route.
+
+## Guided tour
+`ui/tour.ts` rings one button at a time and explains it in a box beside it; `ui/tourPlace.ts` (pure, tested) places the box.
+It opens on every app start until "Don't show this again" is ticked when it closes, stored per device and account in
+localStorage `detour.tour.<uid>` (`detour.tour.local` in Local mode). Replay: Settings > "Take the tour". It waits for the
+first sync (8 s at most) and stands aside while `#modal` is open, so it never covers the "save this device's data?" question.
+Steps are in `STEPS`; their targets are `data-tour` attributes or ids. If you move or rename one of those buttons, update
+the step (a step whose target is missing just shows a centred box).
 
 ## Bucket list planner
 `Place` has optional `bucketPriority` (1 next up, 2 soon, 3 someday, 0 = none), `targetYear` (0 = none), `learnLanguage`.
